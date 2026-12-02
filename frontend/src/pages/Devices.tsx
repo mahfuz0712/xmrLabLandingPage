@@ -52,33 +52,40 @@ export default function Devices() {
             No devices yet. Add the tablet or phone you'll install XMR Lab on.
           </p>
         ) : (
-          <table className="device-table">
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Build number</th>
-                <th>Device ID</th>
-                <th>bKash trx ID</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {devices.map((d) => (
-                <tr key={d._id}>
-                  <td>{d.model}</td>
-                  <td className="mono">{d.buildNumber}</td>
-                  <td className="mono">{d.deviceId}</td>
-                  <td className="mono">{d.bkashTransactionId}</td>
-                  <td>
-                    <span className={`badge badge-${d.status}`}>{STATUS_LABEL[d.status]}</span>
-                    {d.status === "rejected" && d.rejectionReason && (
-                      <div className="rejection-reason">{d.rejectionReason}</div>
-                    )}
-                  </td>
+          <div
+            className="table-scroll"
+            role="region"
+            aria-label="Registered devices"
+            tabIndex={0}
+          >
+            <table className="device-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Build number</th>
+                  <th>Device ID</th>
+                  <th>bKash trx ID</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {devices.map((d) => (
+                  <tr key={d._id}>
+                    <td>{d.model}</td>
+                    <td className="mono">{d.buildNumber}</td>
+                    <td className="mono">{d.deviceId}</td>
+                    <td className="mono">{d.bkashTransactionId}</td>
+                    <td>
+                      <span className={`badge badge-${d.status}`}>{STATUS_LABEL[d.status]}</span>
+                      {d.status === "rejected" && d.rejectionReason && (
+                        <div className="rejection-reason">{d.rejectionReason}</div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

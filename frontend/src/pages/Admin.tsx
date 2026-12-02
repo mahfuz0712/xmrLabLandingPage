@@ -84,61 +84,68 @@ export default function Admin() {
         ) : devices.length === 0 ? (
           <p className="muted-heading">Nothing here.</p>
         ) : (
-          <table className="device-table">
-            <thead>
-              <tr>
-                <th>Owner</th>
-                <th>Model</th>
-                <th>Build number</th>
-                <th>Device ID</th>
-                <th>bKash trx ID</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {devices.map((d) => {
-                const owner = typeof d.owner === "object" ? d.owner : null;
-                return (
-                  <tr key={d._id}>
-                    <td>
-                      {owner?.name && <div>{owner.name}</div>}
-                      <div className="muted-heading">{owner?.email || "—"}</div>
-                    </td>
-                    <td>{d.model}</td>
-                    <td className="mono">{d.buildNumber}</td>
-                    <td className="mono">{d.deviceId}</td>
-                    <td className="mono">{d.bkashTransactionId}</td>
-                    <td>৳{d.bkashAmount}</td>
-                    <td>
-                      <span className={`badge badge-${d.status}`}>{d.status}</span>
-                    </td>
-                    <td>
-                      {d.status === "pending" && (
-                        <div className="row-actions">
-                          <button
-                            className="btn-primary btn-small"
-                            disabled={busyId === d._id}
-                            onClick={() => handleApprove(d._id)}
-                          >
-                            Approve
-                          </button>
-                          <button
-                            className="btn-ghost btn-small"
-                            disabled={busyId === d._id}
-                            onClick={() => handleReject(d._id)}
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div
+            className="table-scroll table-scroll-admin"
+            role="region"
+            aria-label="All registered devices"
+            tabIndex={0}
+          >
+            <table className="device-table">
+              <thead>
+                <tr>
+                  <th>Owner</th>
+                  <th>Model</th>
+                  <th>Build number</th>
+                  <th>Device ID</th>
+                  <th>bKash trx ID</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {devices.map((d) => {
+                  const owner = typeof d.owner === "object" ? d.owner : null;
+                  return (
+                    <tr key={d._id}>
+                      <td>
+                        {owner?.name && <div>{owner.name}</div>}
+                        <div className="muted-heading">{owner?.email || "—"}</div>
+                      </td>
+                      <td>{d.model}</td>
+                      <td className="mono">{d.buildNumber}</td>
+                      <td className="mono">{d.deviceId}</td>
+                      <td className="mono">{d.bkashTransactionId}</td>
+                      <td>৳{d.bkashAmount}</td>
+                      <td>
+                        <span className={`badge badge-${d.status}`}>{d.status}</span>
+                      </td>
+                      <td>
+                        {d.status === "pending" && (
+                          <div className="row-actions">
+                            <button
+                              className="btn-primary btn-small"
+                              disabled={busyId === d._id}
+                              onClick={() => handleApprove(d._id)}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              className="btn-ghost btn-small"
+                              disabled={busyId === d._id}
+                              onClick={() => handleReject(d._id)}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </section>

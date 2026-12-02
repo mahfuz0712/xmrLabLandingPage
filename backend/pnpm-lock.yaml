@@ -27,8 +27,8 @@ importers:
         specifier: ^8.8.3
         version: 8.24.11(supports-color@5.5.0)
       nexus-backend:
-        specifier: 1.1.4
-        version: 1.1.4(axios@1.21.1(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0))(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@4.22.3(supports-color@5.5.0))(helmet@8.3.0)(mongoose@8.24.11(supports-color@5.5.0))(morgan@1.12.1(supports-color@5.5.0))(multer@2.5.0)(node-cache@5.1.2)(resend@6.41.0)(socket.io@4.8.4(supports-color@5.5.0))
+        specifier: 1.1.5
+        version: 1.1.5(axios@1.21.1(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0))(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@4.22.3(supports-color@5.5.0))(helmet@8.3.0)(mongoose@8.24.11(supports-color@5.5.0))(morgan@1.12.1(supports-color@5.5.0))(multer@2.5.0)(node-cache@5.1.2)(resend@6.41.0)(socket.io@4.8.4(supports-color@5.5.0))
     devDependencies:
       '@types/cors':
         specifier: ^2.8.17
@@ -814,8 +814,8 @@ packages:
     resolution: {integrity: sha512-+EUsqGPLsM+j/zdChZjsnX51g4XrHFOIXwfnCVPGlQk/k5giakcKsuxCObBRu6DSm9opw/O6slWbJdghQM4bBg==}
     engines: {node: '>= 0.6'}
 
-  nexus-backend@1.1.4:
-    resolution: {integrity: sha512-kpStFn7/g7qm0sZXpCbVQrUJ4VlbERFZGYvUiexe2K18Wl4ttqyqvZ1frdZS37AQB1zsZ5E5XNUP5zJkjyHAjg==}
+  nexus-backend@1.1.5:
+    resolution: {integrity: sha512-HNAhzI/MdA/+QPPu4Gw+d7wMVFsZrOgLxrscXHCatLE4FD4an66bCs0CMNfD84DdRs8XVUcjR0u90bV1FdVryQ==}
     engines: {node: '>=26.0.0'}
     peerDependencies:
       axios: ^1.16.1
@@ -1891,7 +1891,7 @@ snapshots:
 
   negotiator@0.6.3: {}
 
-  nexus-backend@1.1.4(axios@1.21.1(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0))(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@4.22.3(supports-color@5.5.0))(helmet@8.3.0)(mongoose@8.24.11(supports-color@5.5.0))(morgan@1.12.1(supports-color@5.5.0))(multer@2.5.0)(node-cache@5.1.2)(resend@6.41.0)(socket.io@4.8.4(supports-color@5.5.0)):
+  nexus-backend@1.1.5(axios@1.21.1(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0))(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@4.22.3(supports-color@5.5.0))(helmet@8.3.0)(mongoose@8.24.11(supports-color@5.5.0))(morgan@1.12.1(supports-color@5.5.0))(multer@2.5.0)(node-cache@5.1.2)(resend@6.41.0)(socket.io@4.8.4(supports-color@5.5.0)):
     dependencies:
       axios: 1.21.1(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
       cookie-parser: 1.4.7

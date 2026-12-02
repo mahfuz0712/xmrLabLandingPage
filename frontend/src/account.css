@@ -3,9 +3,10 @@
    marketing site) so the two stay easy to tell apart. */
 
 .account-page {
-  padding-block: 56px;
+  padding-block: clamp(28px, 6vw, 56px);
   display: flex;
   justify-content: center;
+  min-width: 0;
 }
 
 .account-grid {
@@ -25,8 +26,9 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 32px;
+  padding: clamp(18px, 4vw, 32px);
   width: 100%;
+  min-width: 0;
 }
 
 .account-card h1 {
@@ -83,6 +85,7 @@
 .profile-email {
   color: var(--muted);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .badge {
@@ -96,7 +99,7 @@
 }
 
 .badge-admin {
-  background: rgba(67, 229, 245, 0.15);
+  background: var(--glass-blue);
   color: var(--cyan);
   margin-top: 4px;
 }
@@ -143,6 +146,8 @@
   padding: 11px 12px;
   color: var(--text);
   font-size: 14px;
+  width: 100%;
+  min-width: 0;
 }
 
 .account-form input:focus {
@@ -181,12 +186,12 @@
 }
 
 .btn-primary {
-  background: var(--cyan);
-  color: #031116;
+  background: var(--button-green);
+  color: var(--button-green-text);
 }
 
 .btn-primary:hover {
-  background: var(--cyan2);
+  background: var(--button-green-hover);
 }
 
 .btn-primary:disabled {
@@ -195,14 +200,15 @@
 }
 
 .btn-ghost {
-  border-color: var(--line);
-  color: var(--text);
-  background: transparent;
+  border-color: var(--button-green-border);
+  color: #91dca5;
+  background: rgba(69, 173, 92, .06);
 }
 
 .btn-ghost:hover {
-  border-color: var(--cyan);
-  color: var(--cyan);
+  border-color: var(--button-green);
+  color: var(--button-green);
+  background: var(--button-green-surface);
 }
 
 .btn-block {
@@ -268,17 +274,17 @@
 .admin-tab {
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
+  border: 1px solid var(--button-green-border);
+  background: rgba(69, 173, 92, .06);
+  color: #91dca5;
   font-size: 12px;
   font-weight: 700;
 }
 
 .admin-tab.active {
-  border-color: var(--cyan);
-  color: var(--cyan);
-  background: rgba(67, 229, 245, 0.08);
+  border-color: var(--button-green);
+  color: var(--button-green);
+  background: var(--button-green-surface);
 }
 
 .modal-backdrop {
@@ -300,7 +306,9 @@
   max-width: 460px;
   width: 100%;
   max-height: 90vh;
+  max-height: min(90vh, 90dvh);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal h2 {
@@ -317,6 +325,7 @@
   padding: 14px 16px;
   margin: 16px 0 20px;
   font-size: 13px;
+  min-width: 0;
 }
 
 .pay-box-amount {
@@ -330,4 +339,80 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.device-table {
+  min-width: 700px;
+}
+
+.table-scroll-admin .device-table {
+  min-width: 980px;
+}
+
+@media (max-width: 640px) {
+  .account-grid {
+    gap: 16px;
+  }
+
+  .account-card h1 {
+    font-size: clamp(23px, 7vw, 28px);
+    overflow-wrap: anywhere;
+  }
+
+  .form-actions > button,
+  .form-actions > a {
+    flex: 1 1 140px;
+  }
+
+  .row-actions {
+    flex-wrap: wrap;
+  }
+
+  .pay-box {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 12px;
+  }
+
+  .modal {
+    padding: 20px;
+    max-height: 92vh;
+    max-height: min(92vh, 92dvh);
+  }
+}
+
+@media (max-width: 380px) {
+  .devices-header {
+    align-items: stretch;
+  }
+
+  .devices-header > button {
+    width: 100%;
+  }
+
+  .admin-tabs {
+    gap: 6px;
+  }
+
+  .admin-tab {
+    flex: 1 1 calc(50% - 6px);
+    padding-inline: 10px;
+  }
+
+  .form-actions > button,
+  .form-actions > a {
+    flex-basis: 100%;
+  }
 }
