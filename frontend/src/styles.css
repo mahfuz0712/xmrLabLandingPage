@@ -63,7 +63,7 @@ button {
 }
 
 .container {
-  width: min(1160px, calc(100% - 48px));
+  width: min(1400px, calc(100% - 64px));
   margin-inline: auto
 }
 
@@ -1848,5 +1848,69 @@ button {
   .float-chip {
     padding: 8px;
     font-size: 7px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .brand {
+    font-size: 18px;
+  }
+
+  .nav-links {
+    font-size: 14px;
+  }
+
+  .hero-description {
+    font-size: 17px;
+  }
+
+  .button {
+    font-size: 12px;
+  }
+
+  .hero-meta {
+    font-size: 9px;
+  }
+
+  .section-heading > p {
+    font-size: 15px;
+  }
+
+  .feature-card h3 {
+    font-size: 19px;
+  }
+
+  .feature-card p {
+    font-size: 13px;
+  }
+
+  .fine-print {
+    font-size: 10px;
+  }
+
+  .showcase-info h3 {
+    font-size: 32px;
+  }
+
+  .showcase-info p {
+    font-size: 14px;
+  }
+
+  .footer-main > p,
+  .footer-links {
+    font-size: 12px;
+  }
+
+  .footer-bottom {
+    font-size: 9px;
+  }
+
+  .docs-content p,
+  .docs-content li {
+    font-size: 14px;
+  }
+
+  .docs-sidebar > button {
+    font-size: 13px;
   }
 }
