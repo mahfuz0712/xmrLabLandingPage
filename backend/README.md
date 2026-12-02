@@ -43,8 +43,8 @@ already-approved device.
 ```bash
 cd backend
 cp .env.example .env   # fill in the values, see below
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 The API listens on `http://localhost:4000` (`PORT` in `.env`). `GET

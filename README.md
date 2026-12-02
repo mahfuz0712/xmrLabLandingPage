@@ -18,7 +18,7 @@ checks against. Two pieces, deployed together from this one repo:
 
 ```bash
 cd backend && cp .env.example .env   # fill in, see backend/README.md
-npm install && npm run dev           # in one terminal
+pnpm install && pnpm run dev           # in one terminal
 
 cd frontend && cp .env.example .env.local
 pnpm install && pnpm run dev         # in another terminal
