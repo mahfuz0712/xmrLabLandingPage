@@ -25,7 +25,12 @@ declare global {
               width?: number;
             },
           ): void;
-          prompt(): void;
+          prompt(
+            notificationListener?: (notification: {
+              isNotDisplayed(): boolean;
+              isSkippedMoment(): boolean;
+            }) => void,
+          ): void;
         };
       };
     };

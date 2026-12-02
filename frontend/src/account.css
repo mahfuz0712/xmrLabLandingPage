@@ -57,6 +57,20 @@
   margin-top: 22px;
 }
 
+.google-signin-trigger {
+  min-width: 280px;
+  justify-content: center;
+}
+
+.google-signin-trigger:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.google-signin-fallback-note {
+  margin: 0 0 12px;
+}
+
 .profile-summary {
   display: flex;
   align-items: center;
