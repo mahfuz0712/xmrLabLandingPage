@@ -28,6 +28,16 @@
   box-sizing: border-box
 }
 
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column
+}
+
+.app-content {
+  flex: 1
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px

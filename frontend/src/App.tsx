@@ -1399,47 +1399,49 @@ export default function App() {
   return (
     <AuthProvider>
       <Header />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/docs" element={<Docs />} />
-        <Route path="/login" element={<Login />} />
-        <Route
-          path="/account"
-          element={
-            <RequireAuth>
-              <Account />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/devices"
-          element={
-            <RequireAuth>
-              <Devices />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <RequireAdmin>
-              <Admin />
-            </RequireAdmin>
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <main className="container not-found">
-              <span>404 / NOT FOUND</span>
-              <h1>Lost in the lab?</h1>
-              <Link className="button button-primary" to="/">
-                <ArrowLeft size={16} /> Back home
-              </Link>
-            </main>
-          }
-        />
-      </Routes>
+      <div className="app-content">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/docs" element={<Docs />} />
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/account"
+            element={
+              <RequireAuth>
+                <Account />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/devices"
+            element={
+              <RequireAuth>
+                <Devices />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <Admin />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <main className="container not-found">
+                <span>404 / NOT FOUND</span>
+                <h1>Lost in the lab?</h1>
+                <Link className="button button-primary" to="/">
+                  <ArrowLeft size={16} /> Back home
+                </Link>
+              </main>
+            }
+          />
+        </Routes>
+      </div>
       <Footer />
     </AuthProvider>
   );
