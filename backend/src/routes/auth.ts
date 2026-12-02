@@ -1,9 +1,13 @@
 import { Router } from "express";
-import User from "../models/User.js";
-import { verifyGoogleIdToken } from "../utils/googleAuth.js";
-import { signSession } from "../utils/jwt.js";
+import User from "@/models/User.js";
+import { verifyGoogleIdToken } from "@/utils/googleAuth.js";
+import { signSession } from "@/utils/jwt.js";
+import type { RequestHandler } from "express";
 
 const router = Router();
+interface GoogleAuthBody {
+  idToken?: string;
+}
 
 function adminEmails() {
   return (process.env.ADMIN_EMAILS || "")
@@ -17,7 +21,11 @@ function adminEmails() {
  * via Google Sign-In, post it here, and get back our own long-lived session
  * JWT plus the user's profile. Creates the account on first sign-in.
  */
-router.post("/google", async (req, res) => {
+const googleSignIn: RequestHandler<
+  Record<string, never>,
+  unknown,
+  GoogleAuthBody
+> = async (req, res) => {
   try {
     const { idToken } = req.body || {};
     const info = await verifyGoogleIdToken(idToken);
@@ -54,8 +62,11 @@ router.post("/google", async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(401).json({ error: err.message || "Google sign-in failed" });
+    res.status(401).json({
+      error: err instanceof Error ? err.message : "Google sign-in failed",
+    });
   }
-});
+};
+router.post("/google", googleSignIn);
 
 export default router;

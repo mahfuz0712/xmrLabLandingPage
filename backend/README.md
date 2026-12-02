@@ -40,6 +40,9 @@ already-approved device.
 
 ## Local setup
 
+The backend is written in TypeScript; internal imports use the `@/` alias
+for `src/`. For a production build, run `pnpm run build` and then `pnpm start`.
+
 ```bash
 cd backend
 cp .env.example .env   # fill in the values, see below

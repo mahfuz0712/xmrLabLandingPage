@@ -1,26 +1,38 @@
 import { Router } from "express";
-import Device from "../models/Device.js";
-import { requireAuth, requireAdmin } from "../middleware/auth.js";
+import Device from "@/models/Device.js";
+import { requireAuth, requireAdmin } from "@/middlewares/auth.js";
+import type { RequestHandler, RequestHandler as ExpressRequestHandler } from "express";
+import type { FilterQuery } from "mongoose";
+import type { DeviceRecord, DeviceStatus } from "@/models/Device.js";
 
 const router = Router();
 
 router.use(requireAuth, requireAdmin);
+interface RejectDeviceBody {
+  reason?: unknown;
+}
 
 // All devices, newest first, with the owning user's email/name populated so
 // the admin dashboard table doesn't need a second round-trip.
-router.get("/devices", async (req, res) => {
+const listAllDevices: RequestHandler = async (req, res) => {
   const { status } = req.query;
-  const filter = {};
-  if (status && ["pending", "approved", "rejected"].includes(status)) {
-    filter.status = status;
+  const filter: FilterQuery<DeviceRecord> = {};
+  const validStatuses: DeviceStatus[] = ["pending", "approved", "rejected"];
+  const matchedStatus =
+    typeof status === "string"
+      ? validStatuses.find((validStatus) => validStatus === status)
+      : undefined;
+  if (matchedStatus) {
+    filter.status = matchedStatus;
   }
   const devices = await Device.find(filter)
     .sort({ createdAt: -1 })
     .populate("owner", "email name");
   res.json(devices);
-});
+};
+router.get("/devices", listAllDevices);
 
-router.post("/devices/:id/approve", async (req, res) => {
+const approveDevice: RequestHandler = async (req, res) => {
   const device = await Device.findById(req.params.id);
   if (!device) return res.status(404).json({ error: "Device not found" });
 
@@ -30,9 +42,14 @@ router.post("/devices/:id/approve", async (req, res) => {
   device.rejectionReason = "";
   await device.save();
   res.json(device);
-});
+};
+router.post("/devices/:id/approve", approveDevice);
 
-router.post("/devices/:id/reject", async (req, res) => {
+const rejectDevice: ExpressRequestHandler<
+  { id: string },
+  unknown,
+  RejectDeviceBody
+> = async (req, res) => {
   const device = await Device.findById(req.params.id);
   if (!device) return res.status(404).json({ error: "Device not found" });
 
@@ -42,6 +59,7 @@ router.post("/devices/:id/reject", async (req, res) => {
   device.rejectionReason = String(req.body?.reason || "").slice(0, 300);
   await device.save();
   res.json(device);
-});
+};
+router.post("/devices/:id/reject", rejectDevice);
 
 export default router;

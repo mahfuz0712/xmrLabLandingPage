@@ -1,5 +1,6 @@
-import User from "../models/User.js";
-import { verifySession } from "../utils/jwt.js";
+import User from "@/models/User.js";
+import type { RequestHandler } from "express";
+import { verifySession } from "@/utils/jwt.js";
 
 /**
  * Requires a valid "Authorization: Bearer <session jwt>" header (issued by
@@ -7,7 +8,7 @@ import { verifySession } from "../utils/jwt.js";
  * req.user. Responds 401 if missing/invalid/expired, 404 if the user was
  * deleted after the token was issued.
  */
-export async function requireAuth(req, res, next) {
+export const requireAuth: RequestHandler = async (req, res, next) => {
   try {
     const header = req.headers.authorization || "";
     const [scheme, token] = header.split(" ");
@@ -23,14 +24,14 @@ export async function requireAuth(req, res, next) {
 
     req.user = user;
     next();
-  } catch (err) {
+  } catch {
     return res.status(401).json({ error: "Invalid or expired session" });
   }
-}
+};
 
-export function requireAdmin(req, res, next) {
+export const requireAdmin: RequestHandler = (req, res, next) => {
   if (!req.user?.isAdmin) {
     return res.status(403).json({ error: "Admin access required" });
   }
   next();
-}
+};

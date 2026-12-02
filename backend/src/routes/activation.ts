@@ -1,8 +1,12 @@
 import { Router } from "express";
-import Device from "../models/Device.js";
-import { requireAuth } from "../middleware/auth.js";
+import Device from "@/models/Device.js";
+import { requireAuth } from "@/middlewares/auth.js";
+import type { RequestHandler } from "express";
 
 const router = Router();
+interface ActivationCheckBody {
+  deviceId?: unknown;
+}
 
 /**
  * Called by the Android app itself (not the website) right after Google
@@ -13,7 +17,11 @@ const router = Router();
  * because a device's build number legitimately changes after an OTA/
  * system update and would otherwise lock out an already-approved device.
  */
-router.post("/check", requireAuth, async (req, res) => {
+const checkActivation: RequestHandler<
+  Record<string, never>,
+  unknown,
+  ActivationCheckBody
+> = async (req, res) => {
   const { deviceId } = req.body || {};
   if (!deviceId) {
     return res.status(400).json({ error: "deviceId is required" });
@@ -29,6 +37,7 @@ router.post("/check", requireAuth, async (req, res) => {
   }
 
   res.json({ authorized: true, reason: "approved" });
-});
+};
+router.post("/check", requireAuth, checkActivation);
 
 export default router;

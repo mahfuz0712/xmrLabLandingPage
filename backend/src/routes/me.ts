@@ -1,9 +1,17 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth } from "@/middlewares/auth.js";
+import type { RequestHandler } from "express";
 
 const router = Router();
 
-router.get("/", requireAuth, (req, res) => {
+interface UpdateProfileBody {
+  name?: unknown;
+  profilePic?: unknown;
+  address?: unknown;
+  country?: unknown;
+}
+
+const getProfile: RequestHandler = (req, res) => {
   const u = req.user;
   res.json({
     id: u._id,
@@ -14,9 +22,14 @@ router.get("/", requireAuth, (req, res) => {
     country: u.country,
     isAdmin: u.isAdmin,
   });
-});
+};
+router.get("/", requireAuth, getProfile);
 
-router.put("/", requireAuth, async (req, res) => {
+const updateProfile: RequestHandler<
+  Record<string, never>,
+  unknown,
+  UpdateProfileBody
+> = async (req, res) => {
   const { name, profilePic, address, country } = req.body || {};
   const u = req.user;
   if (typeof name === "string") u.name = name.slice(0, 120);
@@ -33,6 +46,7 @@ router.put("/", requireAuth, async (req, res) => {
     country: u.country,
     isAdmin: u.isAdmin,
   });
-});
+};
+router.put("/", requireAuth, updateProfile);
 
 export default router;

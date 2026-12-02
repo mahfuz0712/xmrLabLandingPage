@@ -1,6 +1,19 @@
-import mongoose from "mongoose";
+import { model, Schema } from "mongoose";
+import type { HydratedDocument } from "mongoose";
 
-const userSchema = new mongoose.Schema(
+export interface UserRecord {
+  googleId: string;
+  email: string;
+  name: string;
+  profilePic: string;
+  address: string;
+  country: string;
+  isAdmin: boolean;
+}
+
+export type UserDocument = HydratedDocument<UserRecord>;
+
+const userSchema = new Schema<UserRecord>(
   {
     googleId: { type: String, required: true, unique: true, index: true },
     email: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
@@ -13,4 +26,4 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-export default mongoose.model("User", userSchema);
+export default model<UserRecord>("User", userSchema);

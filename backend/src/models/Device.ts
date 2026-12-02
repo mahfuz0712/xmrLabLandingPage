@@ -1,4 +1,19 @@
-import mongoose from "mongoose";
+import { model, Schema, Types } from "mongoose";
+
+export type DeviceStatus = "pending" | "approved" | "rejected";
+
+export interface DeviceRecord {
+  owner: Types.ObjectId;
+  deviceId: string;
+  model: string;
+  buildNumber: string;
+  bkashTransactionId: string;
+  bkashAmount: number;
+  status: DeviceStatus;
+  reviewedBy: Types.ObjectId | null;
+  reviewedAt: Date | null;
+  rejectionReason: string;
+}
 
 // deviceId is the Android app's Settings.Secure.ANDROID_ID for the tablet/
 // phone it's running on -- see BUILDING-BACKEND.md for why this is used
@@ -8,9 +23,9 @@ import mongoose from "mongoose";
 // the admin for identification -- they are NOT part of the activation
 // match, because a device's build number legitimately changes after a
 // system/OTA update.
-const deviceSchema = new mongoose.Schema(
+const deviceSchema = new Schema<DeviceRecord>(
   {
-    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    owner: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     deviceId: { type: String, required: true, unique: true, trim: true },
     model: { type: String, required: true, trim: true },
     buildNumber: { type: String, required: true, trim: true },
@@ -22,11 +37,11 @@ const deviceSchema = new mongoose.Schema(
       default: "pending",
       index: true,
     },
-    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     reviewedAt: { type: Date, default: null },
     rejectionReason: { type: String, default: "" },
   },
   { timestamps: true },
 );
 
-export default mongoose.model("Device", deviceSchema);
+export default model<DeviceRecord>("Device", deviceSchema);
