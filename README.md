@@ -8,6 +8,28 @@ A MUX-inspired landing page and documentation site for XMR Lab, built with Vite,
 - Node.js 20.19+ or 22.12+
 - pnpm
 
+## Accounts, devices and activation
+
+Alongside the marketing site, this repo now also has:
+
+- **Sign in with Google**, **My Account**, **My Devices** pages (`src/pages/`)
+  for registering the device(s) a user will run XMR Lab on and paying the
+  one-time activation fee via bKash.
+- An **Admin dashboard** (`/admin`) for manually verifying a bKash
+  transaction and approving a device.
+- A **backend/** API (Express + MongoDB) that both this site and the XMR Lab
+  Android app talk to. See [`backend/README.md`](backend/README.md) for how
+  it works, how to set it up locally, and the full Google OAuth setup guide
+  (you need this before any of the account pages will work).
+
+To run the frontend against it locally:
+
+```bash
+cp .env.example .env.local   # fill in VITE_GOOGLE_CLIENT_ID + VITE_API_BASE_URL
+cd backend && cp .env.example .env && npm install && npm run dev   # in one terminal
+pnpm install && pnpm run dev                                       # in another
+```
+
 ## Run locally
 
 ```bash
@@ -35,7 +57,11 @@ pnpm run typecheck
 ## Deploy with Render
 
 Create a Render Blueprint from this repository. Render uses `render.yaml` to
-build the Vite site and route client-side paths to `index.html`.
+build the Vite site and route client-side paths to `index.html`, and to
+deploy `backend/` as a second, Node-runtime service (`xmr-lab-backend`). Set
+`VITE_GOOGLE_CLIENT_ID` and `VITE_API_BASE_URL` as build-time env vars on the
+static site's Render service, and the backend's own env vars (see
+`backend/.env.example`) as secrets on the `xmr-lab-backend` service.
 
 ## Customize
 

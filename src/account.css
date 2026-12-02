@@ -1,0 +1,333 @@
+/* Styles for the account / devices / admin pages added for the XMR Lab
+   activation system. Kept in a separate file from styles.css (the original
+   marketing site) so the two stay easy to tell apart. */
+
+.account-page {
+  padding-block: 56px;
+  display: flex;
+  justify-content: center;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 32px;
+  width: 100%;
+}
+
+.account-card h1 {
+  font-size: 28px;
+  margin: 8px 0 12px;
+}
+
+.account-card h2 {
+  font-size: 20px;
+  margin: 8px 0 10px;
+}
+
+.account-side {
+  align-self: start;
+}
+
+.login-card {
+  max-width: 460px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.login-button-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 26px;
+}
+
+.profile-pic {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.profile-pic-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel2);
+  color: var(--cyan);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.profile-email {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.badge-admin {
+  background: rgba(67, 229, 245, 0.15);
+  color: var(--cyan);
+  margin-top: 4px;
+}
+
+.badge-pending {
+  background: rgba(230, 180, 50, 0.15);
+  color: #e6c044;
+}
+
+.badge-approved {
+  background: rgba(60, 210, 130, 0.15);
+  color: #4fdc9a;
+}
+
+.badge-rejected {
+  background: rgba(230, 80, 80, 0.15);
+  color: #ef6a6a;
+}
+
+.rejection-reason {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.account-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.account-form input {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px 12px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.account-form input:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
+.form-error {
+  color: #ef6a6a;
+  font-size: 13px;
+}
+
+.form-success {
+  color: #4fdc9a;
+  font-size: 13px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  transition: 0.2s;
+}
+
+.btn-primary {
+  background: var(--cyan);
+  color: #031116;
+}
+
+.btn-primary:hover {
+  background: var(--cyan2);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  border-color: var(--line);
+  color: var(--text);
+  background: transparent;
+}
+
+.btn-ghost:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.btn-block {
+  display: flex;
+  width: 100%;
+  margin-top: 10px;
+  text-decoration: none;
+}
+
+.btn-small {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+.devices-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.device-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.device-table th,
+.device-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.device-table th {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+
+.admin-tab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-tab.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(67, 229, 245, 0.08);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 9, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+  max-width: 460px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h2 {
+  margin-top: 0;
+}
+
+.pay-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 16px 0 20px;
+  font-size: 13px;
+}
+
+.pay-box-amount {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+.nav-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

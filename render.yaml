@@ -8,3 +8,16 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # Activation API: MongoDB-backed Express app in backend/. See
+  # backend/.env.example for the environment variables this service needs
+  # (MONGODB_URI, JWT_SECRET, GOOGLE_WEB_CLIENT_ID, ADMIN_EMAILS,
+  # CORS_ORIGINS) -- set them as secrets in the Render dashboard, they are
+  # intentionally not listed here.
+  - type: web
+    name: xmr-lab-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz

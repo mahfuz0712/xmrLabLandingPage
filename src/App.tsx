@@ -16,10 +16,17 @@ import {
   Shield,
   Terminal,
   Usb,
+  UserCircle2,
   Wifi,
   X,
   Zap,
 } from "lucide-react";
+import { RequireAdmin, RequireAuth } from "./components/RequireAuth";
+import { AuthProvider, useAuth } from "./lib/auth";
+import Account from "./pages/Account";
+import Admin from "./pages/Admin";
+import Devices from "./pages/Devices";
+import Login from "./pages/Login";
 
 const GITHUB_URL = "https://github.com/mahfuz0712/XMR-Lab";
 const RELEASES_URL = `${GITHUB_URL}/releases`;
@@ -244,6 +251,7 @@ function Header() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const close = () => setOpen(false);
+  const { user } = useAuth();
 
   return (
     <header className="site-header">
@@ -279,6 +287,9 @@ function Header() {
           </a>
           <NavLink to="/docs" onClick={close}>
             Documentation
+          </NavLink>
+          <NavLink to={user ? "/account" : "/login"} onClick={close} className="nav-account">
+            <UserCircle2 size={15} /> {user ? "My Account" : "Sign in"}
           </NavLink>
           <a
             className="nav-github"
@@ -1386,11 +1397,36 @@ function Home() {
 
 export default function App() {
   return (
-    <>
+    <AuthProvider>
       <Header />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/docs" element={<Docs />} />
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/account"
+          element={
+            <RequireAuth>
+              <Account />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/devices"
+          element={
+            <RequireAuth>
+              <Devices />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAdmin>
+              <Admin />
+            </RequireAdmin>
+          }
+        />
         <Route
           path="*"
           element={
@@ -1405,6 +1441,6 @@ export default function App() {
         />
       </Routes>
       <Footer />
-    </>
+    </AuthProvider>
   );
 }
