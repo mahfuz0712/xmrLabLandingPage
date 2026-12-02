@@ -416,3 +416,55 @@
     flex-basis: 100%;
   }
 }
+
+@media (min-width: 1000px) {
+  .account-card h1 {
+    font-size: 30px;
+  }
+
+  .account-card h2 {
+    font-size: 22px;
+  }
+
+  .profile-email {
+    font-size: 14px;
+  }
+
+  .badge {
+    font-size: 12px;
+  }
+
+  .account-form label {
+    font-size: 13px;
+  }
+
+  .account-form input {
+    font-size: 16px;
+  }
+
+  .form-error,
+  .form-success {
+    font-size: 14px;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    font-size: 14px;
+  }
+
+  .device-table {
+    font-size: 14px;
+  }
+
+  .device-table th {
+    font-size: 12px;
+  }
+
+  .admin-tab {
+    font-size: 13px;
+  }
+
+  .rejection-reason {
+    font-size: 13px;
+  }
+}
