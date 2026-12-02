@@ -84,7 +84,7 @@ Step by step in the [Google Cloud Console](https://console.cloud.google.com/):
      Create, then copy the **Client ID** (looks like
      `123456-abc.apps.googleusercontent.com`) into:
      - this backend's `GOOGLE_WEB_CLIENT_ID`
-     - the website's `VITE_GOOGLE_CLIENT_ID` (see the root README)
+     - the frontend's `VITE_GOOGLE_CLIENT_ID` (see `../frontend/README.md`)
      - the Android app's `web_client_id` string resource (see
        `BUILDING.md` in the `xmr-lab` repo)
    - **Type: Android.** Name it e.g. "XMR Lab app". Package name:
@@ -113,12 +113,10 @@ Step by step in the [Google Cloud Console](https://console.cloud.google.com/):
 
 ## Deploying
 
-`render.yaml` at the repo root already defines this as a second service
-(`xmr-lab-backend`, Node runtime, rooted at `backend/`) alongside the
-static landing page. Create a Render Blueprint from the repo as usual, then
-set the environment variables above as **secrets** in the Render dashboard
-for the `xmr-lab-backend` service (they're deliberately not committed or
-listed in `render.yaml`).
+See the [root README](../README.md) — `render.yaml` there deploys this
+folder and `frontend/` together as one Render Blueprint, and prompts you
+for `MONGODB_URI`, `GOOGLE_WEB_CLIENT_ID` and `ADMIN_EMAILS` during setup
+(they're deliberately not committed). `JWT_SECRET` is generated for you.
 
 ## API
 
