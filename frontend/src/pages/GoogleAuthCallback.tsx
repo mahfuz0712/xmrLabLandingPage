@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { useAuth } from "../lib/auth";
 import { getToken, setToken } from "../lib/api";
+import { useAuth } from "../lib/auth";
 
 export default function GoogleAuthCallback() {
   const { user, refresh } = useAuth();
@@ -10,7 +10,9 @@ export default function GoogleAuthCallback() {
 
   useEffect(() => {
     let active = true;
-    const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
+    const token = new URLSearchParams(window.location.hash.slice(1)).get(
+      "token",
+    );
     window.history.replaceState(
       null,
       "",
@@ -42,7 +44,7 @@ export default function GoogleAuthCallback() {
   return (
     <section className="container account-page">
       <div className="account-card login-card">
-        <h1>{processing ? "Signing you in…" : "Sign-in didn’t complete"}</h1>
+        <h1>{processing ? "Signing you in..." : "Sign-in did not complete"}</h1>
         {!processing && failed && (
           <>
             <p className="muted-heading">

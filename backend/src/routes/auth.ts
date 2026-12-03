@@ -153,46 +153,46 @@ const startGoogleOAuth: RequestHandler = (_req, res) => {
 };
 
 const finishGoogleOAuth: RequestHandler = async (req, res) => {
+  const stateCookie = getCookie(req, STATE_COOKIE);
   res.clearCookie(STATE_COOKIE, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: STATE_COOKIE_PATH,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: STATE_COOKIE_PATH,
   });
 
   try {
-  const { config, client } = googleOAuthClient();
-  const stateCookie = getCookie(req, STATE_COOKIE);
-  if (!stateMatches(stateCookie, req.query.state)) {
-    throw new Error("Google OAuth state validation failed");
-  }
-  if (typeof req.query.error === "string") {
-    throw new Error(
-      `Google OAuth was cancelled or rejected: ${req.query.error}`,
-    );
-  }
-  if (typeof req.query.code !== "string") {
-    throw new Error("Google OAuth did not return an authorization code");
-  }
+    const { config, client } = googleOAuthClient();
+    if (!stateMatches(stateCookie, req.query.state)) {
+      throw new Error("Google OAuth state validation failed");
+    }
+    if (typeof req.query.error === "string") {
+      throw new Error(
+        `Google OAuth was cancelled or rejected: ${req.query.error}`,
+      );
+    }
+    if (typeof req.query.code !== "string") {
+      throw new Error("Google OAuth did not return an authorization code");
+    }
 
-  const { tokens } = await client.getToken(req.query.code);
-  const info = await verifyGoogleIdToken(tokens.id_token);
-  const session = await createSession(info);
-  res.redirect(
-    303,
-    `${config.frontendUrl}/auth/callback#token=${encodeURIComponent(session.token)}`,
-  );
+    const { tokens } = await client.getToken(req.query.code);
+    const info = await verifyGoogleIdToken(tokens.id_token ?? undefined);
+    const session = await createSession(info);
+    res.redirect(
+      303,
+      `${config.frontendUrl}/auth/callback#token=${encodeURIComponent(session.token)}`,
+    );
   } catch (err) {
-  console.error("Google OAuth callback failed:", err);
-  try {
-    const { frontendUrl } = googleOAuthConfig();
-    res.redirect(303, `${frontendUrl}/login?googleAuthError=1`);
-  } catch (configError) {
-    console.error("Could not redirect after Google OAuth failure:", configError);
-    res
-      .status(500)
-      .send("Google sign-in failed. Please return to the website and try again.");
-  }
+    console.error("Google OAuth callback failed:", err);
+    try {
+      const { frontendUrl } = googleOAuthConfig();
+      res.redirect(303, `${frontendUrl}/login?googleAuthError=1`);
+    } catch (configError) {
+      console.error("Could not redirect after Google OAuth failure:", configError);
+      res
+        .status(500)
+        .send("Google sign-in failed. Please return to the website and try again.");
+    }
   }
 };
 
