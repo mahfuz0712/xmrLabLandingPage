@@ -10,11 +10,9 @@ export interface GoogleUserInfo {
 }
 
 /**
- * Verifies a Google ID token from either the website (Google Identity
- * Services JS) or the Android app (Google Sign-In SDK configured with
- * GOOGLE_WEB_CLIENT_ID as its requestIdToken "server client id"). Both
- * produce an ID token whose audience is the same Web client ID, so one
- * verification path covers both callers.
+ * Verifies an ID token from the website's OAuth redirect flow or the Android
+ * app's Google Sign-In SDK (configured with GOOGLE_WEB_CLIENT_ID as its
+ * requestIdToken "server client id"). Both use the same Web client ID.
  *
  * Throws if the token is missing, expired, or signed for a different
  * client ID.

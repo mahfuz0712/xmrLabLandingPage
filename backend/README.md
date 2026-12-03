@@ -60,13 +60,12 @@ create a database user, allow network access from anywhere (0.0.0.0/0, or
 Render's IPs once deployed), and copy the connection string into
 `MONGODB_URI`.
 
-### 2. Google OAuth (Web client ID)
+### 2. Google OAuth (Web client)
 
 Both the website and the Android app use Google Sign-In, but **this backend
-only needs one client ID: the Web application one**, because the Android
-app is configured to request an ID token whose audience is that same Web
-client ID (this is Google's normal "server-side verification" pattern for
-Sign-In on Android -- you do not create a separate flow for the app).
+uses one Web application client ID**. The website uses Google's OAuth
+authorization-code redirect flow; the Android app requests an ID token
+whose audience is this same Web client ID.
 
 Step by step in the [Google Cloud Console](https://console.cloud.google.com/):
 
@@ -81,15 +80,19 @@ Step by step in the [Google Cloud Console](https://console.cloud.google.com/):
    - Scopes: the default `email`, `profile`, `openid` are enough, don't add
      more.
 3. **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
-   - **Type: Web application.** Name it e.g. "XMR Lab backend". You don't
-     need to add any Authorized redirect URI for this one -- it's only used
-     as the ID-token audience, not for a redirect-based login flow. Click
-     Create, then copy the **Client ID** (looks like
-     `123456-abc.apps.googleusercontent.com`) into:
-     - this backend's `GOOGLE_WEB_CLIENT_ID`
-     - the frontend's `VITE_GOOGLE_CLIENT_ID` (see `../frontend/README.md`)
-     - the Android app's `web_client_id` string resource (see
-       `BUILDING.md` in the `xmr-lab` repo)
+   - **Type: Web application.** Name it e.g. "XMR Lab". Under
+     **Authorized redirect URIs**, add the backend callback URL:
+     - Local development: `http://localhost:4000/api/auth/google/callback`
+     - Production: `https://<your-backend-host>/api/auth/google/callback`
+
+     Replace `<your-backend-host>` with the deployed backend hostname, with
+     no trailing slash. The production URL must exactly match
+     `GOOGLE_REDIRECT_URI` in the backend environment. Click Create, then
+     copy the **Client ID** and **Client secret**. Set them in the backend
+     environment as `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_WEB_CLIENT_SECRET`.
+     Keep the client secret on the backend only. Use the same Client ID for
+     the Android app's `web_client_id` string resource (see `BUILDING.md` in
+     the `xmr-lab` repo). The website no longer needs `VITE_GOOGLE_CLIENT_ID`.
    - **Type: Android.** Name it e.g. "XMR Lab app". Package name:
      `com.xmrlab.android`. SHA-1 certificate fingerprint: get it with
      ```bash
@@ -105,6 +108,10 @@ Step by step in the [Google Cloud Console](https://console.cloud.google.com/):
 
 ### 3. The rest of `.env`
 
+- `GOOGLE_REDIRECT_URI`: the exact callback URI registered above, such as
+  `http://localhost:4000/api/auth/google/callback` locally.
+- `FRONTEND_URL`: the website origin to return to after authentication, such
+  as `http://localhost:5173` locally or the deployed website origin.
 - `JWT_SECRET`: any long random string (`node -e
   "console.log(require('crypto').randomBytes(48).toString('hex'))"`).
 - `ADMIN_EMAILS`: your own Google account email(s), comma-separated. The
@@ -120,6 +127,11 @@ See the [root README](../README.md) — `render.yaml` there deploys this
 folder and `frontend/` together as one Render Blueprint, and prompts you
 for `MONGODB_URI`, `GOOGLE_WEB_CLIENT_ID` and `ADMIN_EMAILS` during setup
 (they're deliberately not committed). `JWT_SECRET` is generated for you.
+
+The website redirects to `GET /api/auth/google/start`; Google returns to
+`GET /api/auth/google/callback`. The callback redirects back to the frontend
+at `/auth/callback`. The existing `POST /api/auth/google` endpoint remains
+available for the Android app, which submits `{ idToken }`.
 
 ## API
 

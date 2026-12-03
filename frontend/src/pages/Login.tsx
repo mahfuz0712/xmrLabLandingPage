@@ -1,19 +1,12 @@
-import { useCallback } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { useAuth } from "../lib/auth";
 
 export default function Login() {
-  const { user, loading, error, signInWithGoogleToken } = useAuth();
+  const { user, loading, error } = useAuth();
   const location = useLocation();
-
-  const handleCredential = useCallback(
-    (idToken: string) => {
-      signInWithGoogleToken(idToken).catch(() => {
-        /* error is surfaced via auth state */
-      });
-    },
-    [signInWithGoogleToken],
+  const googleAuthError = new URLSearchParams(location.search).has(
+    "googleAuthError",
   );
 
   if (loading) return null;
@@ -36,8 +29,13 @@ export default function Login() {
           app on your device.
         </p>
         <div className="login-button-wrap">
-          <GoogleSignInButton onCredential={handleCredential} />
+          <GoogleSignInButton />
         </div>
+        {googleAuthError && (
+          <p className="form-error">
+            Google sign-in could not be completed. Please try again.
+          </p>
+        )}
         {error && <p className="form-error">{error}</p>}
       </div>
     </section>

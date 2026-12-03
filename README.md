@@ -33,10 +33,12 @@ Blueprint:
 1. Render dashboard → **New** → **Blueprint** → pick this repo.
 2. Render reads `render.yaml` and asks you, once, for each value marked
    `sync: false` in it: `MONGODB_URI` (your MongoDB Atlas connection
-   string), `GOOGLE_WEB_CLIENT_ID`/`VITE_GOOGLE_CLIENT_ID` (the Google
-   Cloud OAuth Web client ID — see `backend/README.md` for how to create
-   it, it's the same value in both places), and `ADMIN_EMAILS` (your own
-   Gmail). `JWT_SECRET` is generated for you.
+   string), `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_WEB_CLIENT_SECRET` (the
+   Google Cloud OAuth Web client credentials), `GOOGLE_REDIRECT_URI` (the
+   backend callback URL registered in Google Cloud), `FRONTEND_URL` (the
+   website origin), and `ADMIN_EMAILS` (your own Gmail). See
+   `backend/README.md` for Google OAuth setup. `JWT_SECRET` is generated
+   for you.
 3. Deploy. Nothing else to configure by hand afterward.
 
 If you ever rename either service in `render.yaml`, update the two

@@ -26,6 +26,7 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
 import Devices from "./pages/Devices";
+import GoogleAuthCallback from "./pages/GoogleAuthCallback";
 import Login from "./pages/Login";
 
 const GITHUB_URL = "https://github.com/mahfuz0712/XMR-Lab";
@@ -1404,6 +1405,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/docs" element={<Docs />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/auth/callback" element={<GoogleAuthCallback />} />
           <Route
             path="/account"
             element={

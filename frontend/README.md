@@ -13,7 +13,7 @@ A MUX-inspired landing page and documentation site for XMR Lab, built with Vite,
 Start the backend first (see [`../backend/README.md`](../backend/README.md)), then:
 
 ```bash
-cp .env.example .env.local   # fill in VITE_GOOGLE_CLIENT_ID + VITE_API_BASE_URL
+cp .env.example .env.local   # set VITE_API_BASE_URL to the backend URL
 pnpm install
 pnpm run dev
 ```
