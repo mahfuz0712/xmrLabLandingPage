@@ -2,6 +2,11 @@ export const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:4
 
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
+// The bKash "Send Money" number shown on the Add Device form. Not a secret
+// (it's shown to every visitor on the page anyway) -- it's an env var purely
+// so it can be changed without a code change/redeploy of the source.
+export const BKASH_NUMBER = import.meta.env.VITE_BKASH_NUMBER || "";
+
 const TOKEN_KEY = "xmrlab_token";
 
 export function getToken(): string | null {

@@ -1,8 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { addDevice, fetchMyDevices, type Device } from "../lib/api";
-
-// TODO: put your real bKash "Send Money" personal number here before going live.
-const BKASH_NUMBER = "01XXXXXXXXX";
+import { addDevice, BKASH_NUMBER, fetchMyDevices, type Device } from "../lib/api";
 
 const STATUS_LABEL: Record<Device["status"], string> = {
   pending: "Pending review",
@@ -142,9 +139,18 @@ function AddDeviceModal({ onClose, onAdded }: { onClose: () => void; onAdded: ()
         <div className="pay-box">
           <div className="pay-box-amount">৳400</div>
           <div>
-            Send this amount via bKash "Send Money" to{" "}
-            <strong className="cyan">{BKASH_NUMBER}</strong>, then enter the
-            transaction ID below.
+            {BKASH_NUMBER ? (
+              <>
+                Send this amount via bKash "Send Money" to{" "}
+                <strong className="cyan">{BKASH_NUMBER}</strong>, then enter
+                the transaction ID below.
+              </>
+            ) : (
+              <span className="form-error">
+                VITE_BKASH_NUMBER is not configured for this build — the bKash
+                number can't be shown.
+              </span>
+            )}
           </div>
         </div>
 
