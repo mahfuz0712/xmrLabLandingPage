@@ -21,15 +21,15 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { RequireAdmin, RequireAuth } from "./components/RequireAuth";
-import { AuthProvider, useAuth } from "./lib/auth";
-import Account from "./pages/Account";
-import Admin from "./pages/Admin";
-import Devices from "./pages/Devices";
-import GoogleAuthCallback from "./pages/GoogleAuthCallback";
-import Login from "./pages/Login";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsConditions from "./pages/TermsConditions";
+import { RequireAdmin, RequireAuth } from "@/components/RequireAuth";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import Account from "@/pages/Account";
+import Admin from "@/pages/Admin";
+import Devices from "@/pages/Devices";
+import GoogleAuthCallback from "@/pages/GoogleAuthCallback";
+import Login from "@/pages/Login";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsConditions from "@/pages/TermsConditions";
 
 const GITHUB_URL = "https://github.com/mahfuz0712/XMR-Lab";
 const RELEASES_URL = `${GITHUB_URL}/releases`;
