@@ -28,6 +28,8 @@ import Admin from "./pages/Admin";
 import Devices from "./pages/Devices";
 import GoogleAuthCallback from "./pages/GoogleAuthCallback";
 import Login from "./pages/Login";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsConditions from "./pages/TermsConditions";
 
 const GITHUB_URL = "https://github.com/mahfuz0712/XMR-Lab";
 const RELEASES_URL = `${GITHUB_URL}/releases`;
@@ -1366,6 +1368,8 @@ function Footer() {
 
         <div className="footer-links">
           <Link to="/docs">Documentation</Link>
+          <Link to="/privacy-policy">Privacy Policy</Link>
+          <Link to="/terms-conditions">Terms &amp; Conditions</Link>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer">
             GitHub <ArrowUpRight size={12} />
           </a>
@@ -1404,6 +1408,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/docs" element={<Docs />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-conditions" element={<TermsConditions />} />
           <Route path="/login" element={<Login />} />
           <Route path="/auth/callback" element={<GoogleAuthCallback />} />
           <Route

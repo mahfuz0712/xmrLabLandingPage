@@ -1052,6 +1052,7 @@ button {
 
 .footer-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 22px;
   font-size: 10px;
   color: #8aa2a8
@@ -1295,6 +1296,87 @@ button {
 
 .not-found h1 {
   font-size: 50px
+}
+
+.legal-page {
+  max-width: 1000px;
+  min-height: 75vh;
+  padding-top: 75px;
+  padding-bottom: 110px
+}
+
+.legal-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 32px
+}
+
+.legal-header h1 {
+  font-size: clamp(38px, 5vw, 60px);
+  letter-spacing: -.06em;
+  margin: 18px 0 10px
+}
+
+.legal-header > p {
+  color: #819ba1;
+  font-size: 13px
+}
+
+.legal-content {
+  max-width: 780px;
+  padding-top: 28px;
+  color: #91aab0;
+  font-size: 14px;
+  line-height: 1.9
+}
+
+.legal-content > p {
+  margin: 0 0 26px
+}
+
+.legal-content section {
+  margin-top: 30px
+}
+
+.legal-content h2 {
+  color: #d7e9ec;
+  font-size: 20px;
+  letter-spacing: -.025em;
+  margin: 0 0 10px
+}
+
+.legal-content p {
+  margin: 0 0 14px
+}
+
+.legal-content ul {
+  padding-left: 22px;
+  margin: 10px 0 0
+}
+
+.legal-content li {
+  padding-left: 4px;
+  margin: 8px 0
+}
+
+.legal-content li::marker {
+  color: var(--button-green)
+}
+
+.legal-content strong {
+  color: #c8dfe2
+}
+
+.legal-content a {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+
+.legal-footer-link {
+  border-top: 1px solid var(--line);
+  margin-top: 42px;
+  padding-top: 18px;
+  font-size: 12px
 }
 
 @media(max-width:900px) {
@@ -1912,5 +1994,9 @@ button {
 
   .docs-sidebar > button {
     font-size: 13px;
+  }
+
+  .legal-page {
+    padding-top: 55px
   }
 }
