@@ -1,19 +1,46 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import { xmrIdLogIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export default function Login() {
-  const { user, loading, error } = useAuth();
+  const { user, loading, setUser } = useAuth();
   const location = useLocation();
-  const googleAuthError = new URLSearchParams(location.search).has(
-    "googleAuthError",
-  );
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const googleAuthError = params.has("googleAuthError");
+  const passwordReset = params.has("passwordReset");
+
+  const [xmrId, setXmrId] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (loading) return null;
 
   if (user) {
     const from = (location.state as { from?: string } | null)?.from || "/account";
     return <Navigate to={from} replace />;
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await xmrIdLogIn(xmrId.trim(), password);
+      if (result.twoFactorRequired) {
+        navigate(`/auth/2fa?pendingToken=${encodeURIComponent(result.pendingToken)}`);
+        return;
+      }
+      setUser(result.user);
+      navigate("/account");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -25,8 +52,8 @@ export default function Login() {
         </div>
         <h1>Sign in to XMR Lab</h1>
         <p className="muted-heading">
-          Sign in with the same Google account you'll use to sign in from the
-          app on your device.
+          Sign in with the same account you'll use from the app on your
+          device.
         </p>
         <div className="login-button-wrap">
           <GoogleSignInButton />
@@ -36,7 +63,39 @@ export default function Login() {
             Google sign-in could not be completed. Please try again.
           </p>
         )}
-        {error && <p className="form-error">{error}</p>}
+
+        <div className="login-divider">or sign in with your XMR ID</div>
+
+        <form className="account-form" onSubmit={handleSubmit}>
+          <label>
+            XMR ID or email
+            <input value={xmrId} onChange={(e) => setXmrId(e.target.value)} required />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+
+          {error && <p className="form-error">{error}</p>}
+          {passwordReset && <p className="form-success">Password updated. Please sign in.</p>}
+
+          <div className="form-actions">
+            <button type="submit" className="btn-primary" disabled={submitting}>
+              {submitting ? "Signing in…" : "Sign in with XMR ID"}
+            </button>
+          </div>
+        </form>
+
+        <p className="muted-heading login-links">
+          <Link to="/forgot-password">Forgot password?</Link>
+          {" · "}
+          <Link to="/signup">Create an XMR ID</Link>
+        </p>
       </div>
     </section>
   );

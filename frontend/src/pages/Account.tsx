@@ -2,13 +2,18 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { updateMe } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import TwoFactorPanel from "../components/TwoFactorPanel";
 
 export default function Account() {
   const { user, refresh, signOut } = useAuth();
   const [name, setName] = useState(user?.name || "");
   const [profilePic, setProfilePic] = useState(user?.profilePic || "");
   const [address, setAddress] = useState(user?.address || "");
+  const [billingAddress, setBillingAddress] = useState(user?.billingAddress || "");
   const [country, setCountry] = useState(user?.country || "");
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [recoveryPhone, setRecoveryPhone] = useState(user?.recoveryPhone || "");
+  const [recoveryEmail, setRecoveryEmail] = useState(user?.recoveryEmail || "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +26,16 @@ export default function Account() {
     setSaved(false);
     setError(null);
     try {
-      await updateMe({ name, profilePic, address, country });
+      await updateMe({
+        name,
+        profilePic,
+        address,
+        billingAddress,
+        country,
+        phone,
+        recoveryPhone,
+        recoveryEmail,
+      });
       await refresh();
       setSaved(true);
     } catch (err) {
@@ -51,6 +65,7 @@ export default function Account() {
             )}
             <div>
               <div className="profile-email">{user.email}</div>
+              {user.xmrId && <div className="muted-heading mono">XMR ID: {user.xmrId}</div>}
               {user.isAdmin && <span className="badge badge-admin">Admin</span>}
             </div>
           </div>
@@ -69,12 +84,40 @@ export default function Account() {
               />
             </label>
             <label>
-              Address
-              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Address" />
+              Home address
+              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Home address" />
+            </label>
+            <label>
+              Billing address
+              <input
+                value={billingAddress}
+                onChange={(e) => setBillingAddress(e.target.value)}
+                placeholder="Billing address"
+              />
             </label>
             <label>
               Country
               <input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Country" />
+            </label>
+            <label>
+              Phone
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" />
+            </label>
+            <label>
+              Recovery email
+              <input
+                value={recoveryEmail}
+                onChange={(e) => setRecoveryEmail(e.target.value)}
+                placeholder="Used for password reset codes"
+              />
+            </label>
+            <label>
+              Recovery phone
+              <input
+                value={recoveryPhone}
+                onChange={(e) => setRecoveryPhone(e.target.value)}
+                placeholder="SMS recovery isn't available yet"
+              />
             </label>
 
             {error && <p className="form-error">{error}</p>}
@@ -109,6 +152,22 @@ export default function Account() {
               Admin dashboard
             </Link>
           )}
+
+          <div className="section-label account-side-spacer">
+            <span />
+            SECURITY
+          </div>
+          <h2>Two-factor authentication</h2>
+          <TwoFactorPanel />
+
+          <h2 className="account-side-spacer">Logged in devices</h2>
+          <p className="muted-heading">
+            See every device signed in to your account, and sign out of any
+            you don't recognize.
+          </p>
+          <Link to="/sessions" className="btn-ghost btn-block">
+            Manage logged in devices
+          </Link>
         </div>
       </div>
     </section>

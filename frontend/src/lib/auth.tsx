@@ -7,20 +7,22 @@ import {
   type ReactNode,
 } from "react";
 import {
-  clearToken,
   fetchMe,
-  getToken,
-  setToken as persistToken,
-  signInWithGoogle,
+  logOut as apiLogOut,
+  logOutAllDevices as apiLogOutAllDevices,
+  restoreSession,
   type User,
 } from "./api";
 
 type AuthState = {
   user: User | null;
   loading: boolean;
-  error: string | null;
-  signInWithGoogleToken: (idToken: string) => Promise<void>;
-  signOut: () => void;
+  /** Pages that just completed a login/signup/2FA step call this with the
+   * `user` object the API handed back, instead of triggering another
+   * network round-trip. */
+  setUser: (user: User | null) => void;
+  signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<void>;
   refresh: () => Promise<void>;
 };
 
@@ -29,48 +31,44 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!getToken()) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
     try {
-      const me = await fetchMe();
-      setUser(me);
+      setUser(await fetchMe());
     } catch {
-      clearToken();
       setUser(null);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    refresh();
+    (async () => {
+      // Tries to turn the httpOnly refresh-token cookie (if any) into an
+      // access token before the rest of the app renders, so a page reload
+      // doesn't flash a "signed out" state for someone who is signed in.
+      const restored = await restoreSession();
+      if (restored) await refresh();
+      setLoading(false);
+    })();
   }, [refresh]);
 
-  const signInWithGoogleToken = useCallback(async (idToken: string) => {
-    setError(null);
+  const signOut = useCallback(async () => {
     try {
-      const { token, user: signedInUser } = await signInWithGoogle(idToken);
-      persistToken(token);
-      setUser(signedInUser);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed");
-      throw err;
+      await apiLogOut();
+    } finally {
+      setUser(null);
     }
   }, []);
 
-  const signOut = useCallback(() => {
-    clearToken();
-    setUser(null);
+  const signOutAllDevices = useCallback(async () => {
+    try {
+      await apiLogOutAllDevices();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, error, signInWithGoogleToken, signOut, refresh }}>
+    <AuthContext.Provider value={{ user, loading, setUser, signOut, signOutAllDevices, refresh }}>
       {children}
     </AuthContext.Provider>
   );

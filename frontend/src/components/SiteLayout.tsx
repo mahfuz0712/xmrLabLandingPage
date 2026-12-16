@@ -112,6 +112,11 @@ function Footer() {
 
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} XMR LAB. OPEN-SOURCE PROJECT.</span>
+        <img
+          src="/xmr-electronics-logo.png"
+          alt="XMR Electronics Ltd"
+          className="footer-brand-logo"
+        />
         <span>
           DESIGNED IN THE MUX INTERFACE LANGUAGE <i />
         </span>

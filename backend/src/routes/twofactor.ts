@@ -128,7 +128,7 @@ const verifyLogin: RequestHandler<Record<string, never>, unknown, VerifyLoginBod
     }
 
     const { accessToken, refreshToken } = await createSessionTokens(user, req, res);
-    res.json({ accessToken, refreshToken, user: toPublicUser(user) });
+    res.json({ twoFactorRequired: false, accessToken, refreshToken, user: toPublicUser(user) });
   } catch (err) {
     res.status(401).json({ error: err instanceof Error ? err.message : "Invalid or expired login attempt" });
   }
