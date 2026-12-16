@@ -482,3 +482,89 @@
     font-size: 13px;
   }
 }
+
+/* Login page: Google button vs XMR ID form */
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.login-links {
+  margin-top: 14px;
+}
+
+/* Two-factor setup */
+.qr-box {
+  display: inline-flex;
+  padding: 12px;
+  background: #fff;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+
+.backup-codes {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+  padding: 0;
+}
+
+.backup-codes li {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.account-side-spacer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* Logged in devices list */
+.session-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.session-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.session-meta {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.session-current {
+  margin-left: 8px;
+}

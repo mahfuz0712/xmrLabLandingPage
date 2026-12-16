@@ -15,6 +15,10 @@ const allowedOrigins = (process.env.CORS_ORIGINS || "")
 
 app.use(
   cors({
+    // Required for the refresh-token cookie: it's set by the backend and
+    // read back on later cross-origin requests from the frontend, which
+    // only works with an explicit (non-wildcard) origin + credentials.
+    credentials: true,
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin))
         return callback(null, true);
@@ -24,6 +28,8 @@ app.use(
 );
 
 import authRoutes from "@/routes/auth";
+import xmridRoutes from "@/routes/xmrid";
+import twoFactorRoutes from "@/routes/twofactor";
 import meRoutes from "@/routes/me";
 import devicesRoutes from "@/routes/devices";
 import adminRoutes from "@/routes/admin";
@@ -31,6 +37,8 @@ import activationRoutes from "@/routes/activation";
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
 app.use("/api/auth", authRoutes);
+app.use("/api/auth", xmridRoutes);
+app.use("/api/auth", twoFactorRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/devices", devicesRoutes);
 app.use("/api/admin", adminRoutes);

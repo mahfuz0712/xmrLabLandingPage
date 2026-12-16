@@ -1,10 +1,26 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { Router } from "express";
 import User from "@/models/User.js";
+import type { UserDocument } from "@/models/User.js";
 import { verifyGoogleIdToken, type GoogleUserInfo } from "@/utils/googleAuth.js";
-import { signSession } from "@/utils/jwt.js";
-import type { Request, RequestHandler } from "express";
+import { signTwoFactorPendingToken } from "@/utils/jwt.js";
+import { toPublicUser } from "@/utils/userView.js";
+import {
+  clearRefreshCookie,
+  createSessionTokens,
+  listActiveSessions,
+  readRefreshToken,
+  revokeAllSessionsForUser,
+  revokeSessionById,
+  revokeSessionByToken,
+  rotateSessionTokens,
+  hashRefreshToken,
+} from "@/utils/sessionTokens.js";
+import { getCookie } from "@/utils/cookies.js";
+import { requireAuth } from "@/middlewares/auth.js";
+import type { Request, Response, RequestHandler } from "express";
+import { randomBytes } from "node:crypto";
 
 const router = Router();
 const STATE_COOKIE = "google_oauth_state";
@@ -39,23 +55,8 @@ function googleOAuthClient() {
   const config = googleOAuthConfig();
   return {
     config,
-    client: new OAuth2Client(
-      config.clientId,
-      config.clientSecret,
-      config.redirectUri,
-    ),
+    client: new OAuth2Client(config.clientId, config.clientSecret, config.redirectUri),
   };
-}
-
-function getCookie(req: Request, name: string) {
-  const cookieHeader = req.headers.cookie;
-  if (!cookieHeader) return undefined;
-
-  const cookie = cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${name}=`));
-  return cookie?.slice(name.length + 1);
 }
 
 function stateMatches(expected: string | undefined, received: unknown) {
@@ -63,40 +64,8 @@ function stateMatches(expected: string | undefined, received: unknown) {
   const expectedBuffer = Buffer.from(expected);
   const receivedBuffer = Buffer.from(received);
   return (
-    expectedBuffer.length === receivedBuffer.length &&
-    timingSafeEqual(expectedBuffer, receivedBuffer)
+    expectedBuffer.length === receivedBuffer.length && timingSafeEqual(expectedBuffer, receivedBuffer)
   );
-}
-
-async function createSession(info: GoogleUserInfo) {
-  let user = await User.findOne({ googleId: info.googleId });
-  if (!user) {
-    user = await User.create({
-      googleId: info.googleId,
-      email: info.email,
-      name: info.name,
-      profilePic: info.profilePic,
-      isAdmin: adminEmails().includes(info.email.toLowerCase()),
-    });
-  } else {
-    user.name = info.name || user.name;
-    user.profilePic = info.profilePic || user.profilePic;
-    if (adminEmails().includes(user.email.toLowerCase())) user.isAdmin = true;
-    await user.save();
-  }
-
-  return {
-    token: signSession(user),
-    user: {
-      id: user._id,
-      email: user.email,
-      name: user.name,
-      profilePic: user.profilePic,
-      address: user.address,
-      country: user.country,
-      isAdmin: user.isAdmin,
-    },
-  };
 }
 
 function adminEmails() {
@@ -106,20 +75,67 @@ function adminEmails() {
     .filter(Boolean);
 }
 
+async function findOrCreateGoogleUser(info: GoogleUserInfo): Promise<UserDocument> {
+  let user = await User.findOne({ googleId: info.googleId });
+  if (!user) {
+    // A Google sign-in for an email that already has an XMR ID account
+    // links to that same account instead of creating a second, separate
+    // one -- the email is the same person either way, and Google has
+    // already verified it.
+    user = await User.findOne({ email: info.email.toLowerCase() });
+  }
+
+  if (!user) {
+    user = await User.create({
+      googleId: info.googleId,
+      email: info.email,
+      emailVerified: true,
+      name: info.name,
+      profilePic: info.profilePic,
+      isAdmin: adminEmails().includes(info.email.toLowerCase()),
+    });
+  } else {
+    user.googleId = user.googleId || info.googleId;
+    user.name = user.name || info.name;
+    user.profilePic = user.profilePic || info.profilePic;
+    user.emailVerified = true;
+    if (adminEmails().includes(user.email.toLowerCase())) user.isAdmin = true;
+    await user.save();
+  }
+
+  return user;
+}
+
 /**
- * Shared by the website and the Android app: both obtain a Google ID token
- * via Google Sign-In, post it here, and get back our own long-lived session
- * JWT plus the user's profile. Creates the account on first sign-in.
+ * Shared result shape for any successful login step (Google, XMR ID, or the
+ * second step of a 2FA-protected login). If the account has 2FA enabled,
+ * this does NOT create a session yet -- it hands back a short-lived
+ * "pendingToken" that only POST /api/auth/2fa/verify-login can redeem.
  */
-const googleSignIn: RequestHandler<
-  Record<string, never>,
-  unknown,
-  GoogleAuthBody
-> = async (req, res) => {
+async function completeLogin(user: UserDocument, req: Request, res: Response) {
+  if (user.twoFactorEnabled) {
+    return { twoFactorRequired: true as const, pendingToken: signTwoFactorPendingToken(String(user._id)) };
+  }
+  const { accessToken, refreshToken } = await createSessionTokens(user, req, res);
+  return { twoFactorRequired: false as const, accessToken, refreshToken, user: toPublicUser(user) };
+}
+
+/**
+ * Shared by the website (as a fallback/for the Android app, which has no
+ * browser to run the OAuth redirect flow) and the Android app itself: both
+ * obtain a Google ID token via Google Sign-In, post it here, and get back
+ * either a full session or a 2FA challenge. Creates the account on first
+ * sign-in.
+ */
+const googleSignIn: RequestHandler<Record<string, never>, unknown, GoogleAuthBody> = async (
+  req,
+  res,
+) => {
   try {
     const { idToken } = req.body || {};
     const info = await verifyGoogleIdToken(idToken);
-    res.json(await createSession(info));
+    const user = await findOrCreateGoogleUser(info);
+    res.json(await completeLogin(user, req, res));
   } catch (err) {
     res.status(401).json({
       error: err instanceof Error ? err.message : "Google sign-in failed",
@@ -167,9 +183,7 @@ const finishGoogleOAuth: RequestHandler = async (req, res) => {
       throw new Error("Google OAuth state validation failed");
     }
     if (typeof req.query.error === "string") {
-      throw new Error(
-        `Google OAuth was cancelled or rejected: ${req.query.error}`,
-      );
+      throw new Error(`Google OAuth was cancelled or rejected: ${req.query.error}`);
     }
     if (typeof req.query.code !== "string") {
       throw new Error("Google OAuth did not return an authorization code");
@@ -177,11 +191,17 @@ const finishGoogleOAuth: RequestHandler = async (req, res) => {
 
     const { tokens } = await client.getToken(req.query.code);
     const info = await verifyGoogleIdToken(tokens.id_token ?? undefined);
-    const session = await createSession(info);
-    res.redirect(
-      303,
-      `${config.frontendUrl}/auth/callback#token=${encodeURIComponent(session.token)}`,
-    );
+    const user = await findOrCreateGoogleUser(info);
+    const result = await completeLogin(user, req, res);
+
+    if (result.twoFactorRequired) {
+      res.redirect(
+        303,
+        `${config.frontendUrl}/auth/2fa#pendingToken=${encodeURIComponent(result.pendingToken)}`,
+      );
+      return;
+    }
+    res.redirect(303, `${config.frontendUrl}/auth/callback#token=${encodeURIComponent(result.accessToken)}`);
   } catch (err) {
     console.error("Google OAuth callback failed:", err);
     try {
@@ -189,15 +209,75 @@ const finishGoogleOAuth: RequestHandler = async (req, res) => {
       res.redirect(303, `${frontendUrl}/login?googleAuthError=1`);
     } catch (configError) {
       console.error("Could not redirect after Google OAuth failure:", configError);
-      res
-        .status(500)
-        .send("Google sign-in failed. Please return to the website and try again.");
+      res.status(500).send("Google sign-in failed. Please return to the website and try again.");
     }
   }
+};
+
+/** POST /api/auth/refresh -- trades a refresh token for a new access token. */
+const refresh: RequestHandler = async (req, res) => {
+  const rawToken = readRefreshToken(req);
+  if (!rawToken) {
+    return res.status(401).json({ error: "No refresh token provided" });
+  }
+  try {
+    const { accessToken, refreshToken, user } = await rotateSessionTokens(rawToken, req, res);
+    res.json({ accessToken, refreshToken, user: toPublicUser(user) });
+  } catch (err) {
+    clearRefreshCookie(res);
+    res.status(401).json({ error: err instanceof Error ? err.message : "Could not refresh session" });
+  }
+};
+
+/** POST /api/auth/logout -- ends just this one device's session. */
+const logout: RequestHandler = async (req, res) => {
+  const rawToken = readRefreshToken(req);
+  if (rawToken) await revokeSessionByToken(rawToken);
+  clearRefreshCookie(res);
+  res.json({ ok: true });
+};
+
+/** POST /api/auth/logout-all -- ends every session on every device. */
+const logoutAll: RequestHandler = async (req, res) => {
+  await revokeAllSessionsForUser(String(req.user._id));
+  clearRefreshCookie(res);
+  res.json({ ok: true });
+};
+
+/** GET /api/auth/sessions -- "logged in devices" list. */
+const listSessions: RequestHandler = async (req, res) => {
+  const sessions = await listActiveSessions(String(req.user._id));
+  const currentToken = readRefreshToken(req);
+  const currentHash = currentToken ? hashRefreshToken(currentToken) : null;
+
+  res.json(
+    sessions.map((s) => ({
+      id: s._id,
+      userAgent: s.userAgent,
+      ip: s.ip,
+      createdAt: s.createdAt,
+      lastUsedAt: s.lastUsedAt,
+      current: currentHash !== null && s.refreshTokenHash === currentHash,
+    })),
+  );
+};
+
+/** DELETE /api/auth/sessions/:id -- "log out this device" for one entry. */
+const deleteSession: RequestHandler = async (req, res) => {
+  const ok = await revokeSessionById(String(req.user._id), req.params.id);
+  if (!ok) return res.status(404).json({ error: "Session not found" });
+  res.json({ ok: true });
 };
 
 router.get("/google/start", startGoogleOAuth);
 router.get("/google/callback", finishGoogleOAuth);
 router.post("/google", googleSignIn);
 
+router.post("/refresh", refresh);
+router.post("/logout", logout);
+router.post("/logout-all", requireAuth, logoutAll);
+router.get("/sessions", requireAuth, listSessions);
+router.delete("/sessions/:id", requireAuth, deleteSession);
+
+export { completeLogin };
 export default router;

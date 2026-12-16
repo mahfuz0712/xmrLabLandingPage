@@ -1,23 +1,33 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
-import { getToken, setToken } from "../lib/api";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { setAccessToken } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export default function GoogleAuthCallback() {
   const { user, refresh } = useAuth();
+  const navigate = useNavigate();
   const [processing, setProcessing] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const token = new URLSearchParams(window.location.hash.slice(1)).get(
-      "token",
-    );
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const token = params.get("token");
+    const pendingToken = params.get("pendingToken");
     window.history.replaceState(
       null,
       "",
       `${window.location.pathname}${window.location.search}`,
     );
+
+    if (pendingToken) {
+      // This account has two-factor authentication enabled -- the Google
+      // sign-in itself succeeded, but a TOTP/backup code is still needed.
+      navigate(`/auth/2fa?pendingToken=${encodeURIComponent(pendingToken)}`, { replace: true });
+      return () => {
+        active = false;
+      };
+    }
 
     if (!token) {
       setFailed(true);
@@ -27,17 +37,16 @@ export default function GoogleAuthCallback() {
       };
     }
 
-    setToken(token);
+    setAccessToken(token);
     refresh().then(() => {
       if (!active) return;
-      setFailed(!getToken());
       setProcessing(false);
     });
 
     return () => {
       active = false;
     };
-  }, [refresh]);
+  }, [refresh, navigate]);
 
   if (user) return <Navigate to="/account" replace />;
 

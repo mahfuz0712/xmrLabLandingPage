@@ -1088,6 +1088,12 @@ button {
   border-radius: 50%
 }
 
+.footer-brand-logo {
+  height: 18px;
+  width: auto;
+  opacity: .85
+}
+
 .docs-page {
   padding-top: 75px;
   padding-bottom: 110px;
