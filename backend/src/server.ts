@@ -1,24 +1,29 @@
 // src/server.ts
 import cors from "cors";
-import type { Application } from "express";
+import type { Application, Request, Response, NextFunction } from "express";
 import { errorMiddleware } from "nexus-backend";
 import express from "express";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import { env } from "@/configs/envConfig";
+import morgan from "morgan";
+import path from "path";
 
 const app: Application = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.set("trust proxy", 1);
+app.disable("etag");
+app.use(helmet());
 
-const allowedOrigins = (process.env.CORS_ORIGINS || "")
+const allowedOrigins = (env.frontendUrl || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
 app.use(
   cors({
-    // Required for the refresh-token cookie: it's set by the backend and
-    // read back on later cross-origin requests from the frontend, which
-    // only works with an explicit (non-wildcard) origin + credentials.
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin))
         return callback(null, true);
@@ -26,6 +31,18 @@ app.use(
     },
   }),
 );
+
+
+if (env.nodeEnv !== "production") app.use(morgan("dev"));
+app.use(express.static(path.join(__dirname, "..", "public")));
+app.use(express.json({ limit: "100mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(cookieParser());
+
+app.use((_: Request, res: Response, next: NextFunction) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 import authRoutes from "@/routes/auth";
 import xmridRoutes from "@/routes/xmrid";
