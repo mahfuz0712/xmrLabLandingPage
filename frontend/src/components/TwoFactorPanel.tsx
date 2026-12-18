@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from "../apis/api";
+import { useAuth } from "../contexts/authContext";
 
 /**
  * Lets the signed-in user turn TOTP two-factor authentication on or off.

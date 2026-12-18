@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { resendSignupOtp, verifySignupOtp } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { resendSignupOtp, verifySignupOtp } from "../apis/api";
+import { useAuth } from "../contexts/authContext";
 
 export default function VerifyEmail() {
   const navigate = useNavigate();

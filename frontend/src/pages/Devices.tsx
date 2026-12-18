@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { addDevice, BKASH_NUMBER, fetchMyDevices, type Device } from "../lib/api";
+import { addDevice, BKASH_NUMBER, fetchMyDevices, type Device } from "../apis/api";
 
 const STATUS_LABEL: Record<Device["status"], string> = {
   pending: "Pending review",

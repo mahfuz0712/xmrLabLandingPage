@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchSessions, revokeSession, type SessionInfo } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { fetchSessions, revokeSession, type SessionInfo } from "../apis/api";
+import { useAuth } from "../contexts/authContext";
 
 function describeUserAgent(ua: string): string {
   if (!ua) return "Unknown device";

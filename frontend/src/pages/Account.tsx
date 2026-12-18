@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { updateMe } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { updateMe } from "../apis/api";
+import { useAuth } from "../contexts/authContext";
 import TwoFactorPanel from "../components/TwoFactorPanel";
 
 export default function Account() {

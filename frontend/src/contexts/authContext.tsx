@@ -11,16 +11,15 @@ import {
   logOut as apiLogOut,
   logOutAllDevices as apiLogOutAllDevices,
   restoreSession,
-  type User,
-} from "./api";
-
+} from "@/apis/api";
+import type { UserDataType } from "@/types/userDataType";
 type AuthState = {
-  user: User | null;
+  user: UserDataType | null;
   loading: boolean;
   /** Pages that just completed a login/signup/2FA step call this with the
    * `user` object the API handed back, instead of triggering another
    * network round-trip. */
-  setUser: (user: User | null) => void;
+  setUser: (user: UserDataType | null) => void;
   signOut: () => Promise<void>;
   signOutAllDevices: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -29,7 +28,7 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserDataType | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {

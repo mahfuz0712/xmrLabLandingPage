@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { setAccessToken } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { setAccessToken } from "../apis/api";
+import { useAuth } from "../contexts/authContext";
 
 export default function GoogleAuthCallback() {
   const { user, refresh } = useAuth();

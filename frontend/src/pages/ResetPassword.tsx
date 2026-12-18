@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { resetPassword } from "../lib/api";
+import { resetPassword } from "../apis/api";
 
 export default function ResetPassword() {
   const navigate = useNavigate();

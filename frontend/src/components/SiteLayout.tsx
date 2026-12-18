@@ -8,7 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/contexts/authContext";
 import { GITHUB_URL, RELEASES_URL } from "@/lib/site";
 
 function Header() {

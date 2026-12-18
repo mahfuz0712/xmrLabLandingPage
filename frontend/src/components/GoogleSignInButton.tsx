@@ -1,4 +1,4 @@
-import { API_BASE } from "../lib/api";
+import { API_BASE } from "../apis/api";
 
 /**
  * Starts the backend OAuth redirect flow from an explicit user action.

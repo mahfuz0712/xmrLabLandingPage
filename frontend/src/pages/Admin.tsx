@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { approveDevice, fetchAllDevices, rejectDevice, type Device, type DeviceStatus } from "../lib/api";
+import { approveDevice, fetchAllDevices, rejectDevice, type Device, type DeviceStatus } from "../apis/api";
 
 const TABS: { label: string; value: DeviceStatus | "all" }[] = [
   { label: "Pending", value: "pending" },
