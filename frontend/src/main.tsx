@@ -4,8 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/lib/auth";
 import App from "@/App";
-import "@/styles.css";
-import "@/account.css";
+import "@/index.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
