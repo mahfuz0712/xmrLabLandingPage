@@ -18,7 +18,7 @@ import {
   hashRefreshToken,
 } from "@/utils/sessionTokens.js";
 import { getCookie } from "@/utils/cookies.js";
-import { requireAuth } from "@/middlewares/auth.js";
+import { requireAuth } from "@/middlewares/authMiddleware.js";
 import type { Request, Response, RequestHandler } from "express";
 import { randomBytes } from "node:crypto";
 

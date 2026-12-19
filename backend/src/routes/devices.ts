@@ -1,6 +1,6 @@
 import { Router } from "express";
 import Device from "@/models/Device.js";
-import { requireAuth } from "@/middlewares/auth.js";
+import { requireAuth } from "@/middlewares/authMiddleware.js";
 import type { RequestHandler } from "express";
 
 const router = Router();

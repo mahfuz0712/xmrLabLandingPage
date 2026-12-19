@@ -1,6 +1,6 @@
 import { Router } from "express";
 import Device from "@/models/Device.js";
-import { requireAuth, requireAdmin } from "@/middlewares/auth.js";
+import { requireAuth, requireAdmin } from "@/middlewares/authMiddleware.js";
 import type { RequestHandler, RequestHandler as ExpressRequestHandler } from "express";
 import type { FilterQuery } from "mongoose";
 import type { DeviceRecord, DeviceStatus } from "@/models/Device.js";

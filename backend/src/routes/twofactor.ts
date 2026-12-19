@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import User from "@/models/User.js";
-import { requireAuth } from "@/middlewares/auth.js";
+import { requireAuth } from "@/middlewares/authMiddleware.js";
 import { verifyTwoFactorPendingToken } from "@/utils/jwt.js";
 import { generateBackupCode, hashOtpCode } from "@/utils/otp.js";
 import { generateTotpSecret, totpOtpAuthUrl, totpQrDataUrl, verifyTotpCode } from "@/utils/totp.js";
