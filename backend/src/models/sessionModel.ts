@@ -1,20 +1,5 @@
-import { model, Schema, Types } from "mongoose";
-import type { HydratedDocument } from "mongoose";
-
-export interface SessionRecord {
-  user: Types.ObjectId;
-  // sha256 hex of the actual refresh token -- we never store the raw token.
-  refreshTokenHash: string;
-  userAgent: string;
-  ip: string;
-  lastUsedAt: Date;
-  expiresAt: Date;
-  revoked: boolean;
-  createdAt?: Date;
-  updatedAt?: Date;
-}
-
-export type SessionDocument = HydratedDocument<SessionRecord>;
+import { model, Schema } from "mongoose";
+import type { SessionRecord } from "@/types/sessionDataType";
 
 const sessionSchema = new Schema<SessionRecord>(
   {

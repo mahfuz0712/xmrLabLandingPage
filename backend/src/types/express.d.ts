@@ -1,4 +1,4 @@
-import type { UserDocument } from "@/models/User.js";
+import type { UserDocument } from "@/models/userModel";
 
 declare global {
   namespace Express {

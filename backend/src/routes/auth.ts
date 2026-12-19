@@ -1,11 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { Router } from "express";
-import User from "@/models/User.js";
-import type { UserDocument } from "@/models/User.js";
-import { verifyGoogleIdToken, type GoogleUserInfo } from "@/utils/googleAuth.js";
-import { signTwoFactorPendingToken } from "@/utils/jwt.js";
-import { toPublicUser } from "@/utils/userView.js";
+import User from "@/models/userModel";
+import type { UserDocument } from "@/types/userDataType";
+import { verifyGoogleIdToken, type GoogleUserInfo } from "@/utils/googleAuth";
+import { signTwoFactorPendingToken } from "@/utils/jwt";
+import { toPublicUser } from "@/utils/userView";
 import {
   clearRefreshCookie,
   createSessionTokens,
@@ -16,9 +16,9 @@ import {
   revokeSessionByToken,
   rotateSessionTokens,
   hashRefreshToken,
-} from "@/utils/sessionTokens.js";
-import { getCookie } from "@/utils/cookies.js";
-import { requireAuth } from "@/middlewares/authMiddleware.js";
+} from "@/utils/sessionTokens";
+import { getCookie } from "@/utils/cookies";
+import { requireAuth } from "@/middlewares/authMiddleware";
 import type { Request, Response, RequestHandler } from "express";
 import { randomBytes } from "node:crypto";
 

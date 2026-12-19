@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import type { JwtPayload, SignOptions } from "jsonwebtoken";
-import type { UserDocument } from "@/models/User.js";
+import type { UserDocument } from "@/types/userDataType";
 
 // Short-lived on purpose: this is the token sent on every API request (in
 // the Authorization header). If it leaks (e.g. an XSS bug, a log, a proxy)

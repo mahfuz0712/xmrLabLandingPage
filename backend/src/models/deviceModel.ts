@@ -1,19 +1,6 @@
-import { model, Schema, Types } from "mongoose";
+import { model, Schema } from "mongoose";
+import type { DeviceRecord } from "@/types/deviceDataType";
 
-export type DeviceStatus = "pending" | "approved" | "rejected";
-
-export interface DeviceRecord {
-  owner: Types.ObjectId;
-  deviceId: string;
-  model: string;
-  buildNumber: string;
-  bkashTransactionId: string;
-  bkashAmount: number;
-  status: DeviceStatus;
-  reviewedBy: Types.ObjectId | null;
-  reviewedAt: Date | null;
-  rejectionReason: string;
-}
 
 // deviceId is the Android app's Settings.Secure.ANDROID_ID for the tablet/
 // phone it's running on -- see BUILDING-BACKEND.md for why this is used

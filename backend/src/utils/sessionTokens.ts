@@ -1,12 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
-import Session from "@/models/Session.js";
-import User from "@/models/User.js";
-import type { UserDocument } from "@/models/User.js";
-import { signAccessToken } from "@/utils/jwt.js";
-import { REFRESH_COOKIE, getCookie, setRefreshCookie } from "@/utils/cookies.js";
+import Session from "@/models/sessionModel";
+import User from "@/models/userModel";
+import type { UserDocument } from "@/types/userDataType";
+import { signAccessToken } from "@/utils/jwt";
+import { REFRESH_COOKIE, getCookie, setRefreshCookie } from "@/utils/cookies";
 
-export { clearRefreshCookie } from "@/utils/cookies.js";
+export { clearRefreshCookie } from "@/utils/cookies";
 
 const REFRESH_TOKEN_TTL_DAYS = Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30);
 const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;

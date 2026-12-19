@@ -1,6 +1,6 @@
-import User from "@/models/User.js";
+import User from "@/models/userModel";
 import type { RequestHandler } from "express";
-import { verifyAccessToken } from "@/utils/jwt.js";
+import { verifyAccessToken } from "@/utils/jwt";
 
 /**
  * Requires a valid "Authorization: Bearer <access token>" header. Access

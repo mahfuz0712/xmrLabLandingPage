@@ -1,4 +1,4 @@
-import { env } from "@/configs/envConfig.js";
+import { env } from "@/configs/envConfig";
 
 export type OtpEmailPurpose = "signup" | "reset_password";
 

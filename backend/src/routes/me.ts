@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { requireAuth } from "@/middlewares/authMiddleware.js";
-import { toPublicUser } from "@/utils/userView.js";
+import { requireAuth } from "@/middlewares/authMiddleware";
+import { toPublicUser } from "@/utils/userView";
 import type { RequestHandler } from "express";
 
 const router = Router();

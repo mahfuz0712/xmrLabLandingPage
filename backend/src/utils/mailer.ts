@@ -1,6 +1,6 @@
-import { mailer } from "@/configs/mailerConfig.js";
-import { otpEmailHtml, otpEmailSubject } from "@/templates/otpEmail.js";
-import type { OtpEmailPurpose } from "@/templates/otpEmail.js";
+import { mailer } from "@/configs/mailerConfig";
+import { otpEmailHtml, otpEmailSubject } from "@/templates/otpEmail";
+import type { OtpEmailPurpose } from "@/templates/otpEmail";
 
 /**
  * Sends the OTP email for signup verification or password reset, via the

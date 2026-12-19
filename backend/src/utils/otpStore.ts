@@ -1,11 +1,11 @@
-import { redisClient } from "@/configs/redisConfig.js";
+import { redisClient } from "@/configs/redisConfig";
 import {
   generateOtpCode,
   hashOtpCode,
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_MS,
-} from "@/utils/otp.js";
+} from "@/utils/otp";
 
 export type OtpPurpose = "signup" | "reset_password";
 

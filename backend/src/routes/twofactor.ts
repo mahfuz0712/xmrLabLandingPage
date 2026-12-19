@@ -1,12 +1,12 @@
 import { Router } from "express";
 import type { RequestHandler } from "express";
-import User from "@/models/User.js";
-import { requireAuth } from "@/middlewares/authMiddleware.js";
-import { verifyTwoFactorPendingToken } from "@/utils/jwt.js";
-import { generateBackupCode, hashOtpCode } from "@/utils/otp.js";
-import { generateTotpSecret, totpOtpAuthUrl, totpQrDataUrl, verifyTotpCode } from "@/utils/totp.js";
-import { createSessionTokens } from "@/utils/sessionTokens.js";
-import { toPublicUser } from "@/utils/userView.js";
+import User from "@/models/userModel";
+import { requireAuth } from "@/middlewares/authMiddleware";
+import { verifyTwoFactorPendingToken } from "@/utils/jwt";
+import { generateBackupCode, hashOtpCode } from "@/utils/otp";
+import { generateTotpSecret, totpOtpAuthUrl, totpQrDataUrl, verifyTotpCode } from "@/utils/totp";
+import { createSessionTokens } from "@/utils/sessionTokens";
+import { toPublicUser } from "@/utils/userView";
 
 const router = Router();
 const BACKUP_CODE_COUNT = 8;

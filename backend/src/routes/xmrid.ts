@@ -1,14 +1,14 @@
 import { Router } from "express";
 import type { RequestHandler } from "express";
-import User from "@/models/User.js";
-import type { UserDocument } from "@/models/User.js";
-import { comparePassword, hashPassword, isPasswordStrongEnough } from "@/utils/password.js";
-import { generateXmrId } from "@/utils/otp.js";
-import { sendOtpEmail } from "@/utils/mailer.js";
-import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpStore.js";
-import type { OtpPurpose } from "@/utils/otpStore.js";
-import { revokeAllSessionsForUser } from "@/utils/sessionTokens.js";
-import { completeLogin } from "@/routes/auth.js";
+import User from "@/models/userModel";
+import type { UserDocument } from "@/types/userDataType";
+import { comparePassword, hashPassword, isPasswordStrongEnough } from "@/utils/password";
+import { generateXmrId } from "@/utils/otp";
+import { sendOtpEmail } from "@/utils/mailer";
+import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpStore";
+import type { OtpPurpose } from "@/utils/otpStore";
+import { revokeAllSessionsForUser } from "@/utils/sessionTokens";
+import { completeLogin } from "@/routes/auth";
 
 const router = Router();
 
