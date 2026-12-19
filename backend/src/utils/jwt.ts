@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import type { JwtPayload } from "jsonwebtoken";
+import type { JwtPayload, SignOptions } from "jsonwebtoken";
 import type { UserDocument } from "@/models/User.js";
 
 // Short-lived on purpose: this is the token sent on every API request (in
@@ -8,7 +8,9 @@ import type { UserDocument } from "@/models/User.js";
 // the refresh token instead (see utils/sessionTokens.ts), which never
 // travels in a header and is stored as an httpOnly cookie (web) or in
 // encrypted storage (Android) rather than in page-readable memory.
-const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_TTL || "15m";
+const ACCESS_TOKEN_EXPIRES_IN = (process.env.ACCESS_TOKEN_TTL || "15m") as NonNullable<
+  SignOptions["expiresIn"]
+>;
 const TWO_FACTOR_PENDING_EXPIRES_IN = "5m";
 
 interface AccessTokenPayload extends JwtPayload {

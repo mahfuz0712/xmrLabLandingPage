@@ -75,6 +75,9 @@ maintenance guide; there are no separate frontend or backend READMEs.
 
 Each app has its own `package.json`, `pnpm-lock.yaml`, and dependencies. There
 is no root `package.json` or Render Blueprint file in this repository.
+Keep each app's lockfile committed and regenerate it with `pnpm install` from
+that app's directory whenever its dependencies change; Render's frozen install
+requires the matching lockfile.
 
 ## Local setup and commands
 
