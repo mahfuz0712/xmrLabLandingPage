@@ -127,13 +127,13 @@ redirect URI must be registered before sign-in will work.
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_API_BASE_URL` | Backend origin, local example: `http://localhost:5000`. |
+| `VITE_BACKEND_URL` | Backend origin, local example: `http://localhost:5000`. |
 | `VITE_BKASH_NUMBER` | Optional bKash Send Money number shown on the device registration page. |
 
 The website does not need `VITE_GOOGLE_CLIENT_ID`; the OAuth client ID and
 secret are used by the backend redirect flow. Vite variables are public and
 embedded in the generated frontend, so never put secrets in `frontend/.env`.
-The backend defaults to port `5000`; keep `PORT`, `VITE_API_BASE_URL`, and the
+The backend defaults to port `5000`; keep `PORT`, `VITE_BACKEND_URL`, and the
 local `GOOGLE_REDIRECT_URI` consistent if you choose another port.
 
 ### Google Cloud Console: add the redirect URL
@@ -293,7 +293,7 @@ want infrastructure-as-code).
   to `frontend`.
 - **Build Command:** `pnpm install --frozen-lockfile && pnpm build`
 - **Publish Directory:** `dist`
-- Set `VITE_API_BASE_URL` to the backend origin,
+- Set `VITE_BACKEND_URL` to the backend origin,
   `https://<your-backend-service>.onrender.com`.
 - Set `VITE_BKASH_NUMBER` if you want to show a real payment number.
 - Add a rewrite rule for React Router deep links: source `/*`, destination
@@ -309,7 +309,7 @@ If either Render service gets a new hostname, update all related values:
 
 - Backend `GOOGLE_REDIRECT_URI` and Google Cloud's authorized redirect URI.
 - Backend `FRONTEND_URL` and `CORS_ORIGINS`.
-- Frontend `VITE_API_BASE_URL` (then rebuild the static site).
+- Frontend `VITE_BACKEND_URL` (then rebuild the static site).
 
 After deployment, check `https://<your-backend-service>.onrender.com/healthz`
 for `{ "ok": true }`, then test sign-in and the account/device pages on the
