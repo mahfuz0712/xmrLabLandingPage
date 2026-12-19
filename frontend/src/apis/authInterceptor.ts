@@ -1,5 +1,5 @@
 import { AxiosError } from "axios";
-import { setAccessToken } from "@/store/authStore";
+import { setAccessToken, clearAccessToken } from "@/store/authStore";
 import publicApi from "@/apis/publicApi";
 import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 
@@ -20,15 +20,13 @@ export function attachAuthInterceptor(instance: AxiosInstance) {
 
       originalRequest._retry = true;
       try {
-        const { data } = await publicApi.post<{
-          data: { accessToken: string };
-        }>("/auth/refresh");
-        const newToken = data.data.accessToken;
-        setAccessToken(newToken);
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        const { data } = await publicApi.post<{ accessToken?: string }>("/auth/refresh");
+        if (!data.accessToken) throw new Error("No access token returned on refresh");
+        setAccessToken(data.accessToken);
+        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
         return instance(originalRequest);
       } catch (refreshError) {
-        setAccessToken("");
+        clearAccessToken();
         return Promise.reject(refreshError);
       }
     },

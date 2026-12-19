@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from "../apis/api";
+import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
 
 /**

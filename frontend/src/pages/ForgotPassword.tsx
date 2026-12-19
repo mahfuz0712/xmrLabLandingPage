@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { forgotPassword } from "../apis/api";
+import { forgotPassword } from "../services/authService";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();

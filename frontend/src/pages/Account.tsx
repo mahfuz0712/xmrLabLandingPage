@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { updateMe } from "../apis/api";
+import { updateMe } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
 import TwoFactorPanel from "../components/TwoFactorPanel";
 

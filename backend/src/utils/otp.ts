@@ -2,6 +2,10 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 
 export const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const OTP_MAX_ATTEMPTS = 5;
+// Minimum wait, in seconds, between two OTP sends for the same
+// (user, purpose) pair -- stops someone from hammering the resend/forgot-
+// password/login-reissue endpoints into spamming a mailbox.
+export const OTP_RESEND_COOLDOWN_SECONDS = 45;
 
 export function generateOtpCode(): string {
   // 6-digit, zero-padded, never starting with a leading space issue.

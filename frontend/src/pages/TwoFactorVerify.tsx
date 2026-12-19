@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { verifyTwoFactorLogin } from "../apis/api";
+import { verifyTwoFactorLogin } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
 
 export default function TwoFactorVerify() {

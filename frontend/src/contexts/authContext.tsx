@@ -11,7 +11,7 @@ import {
   logOut as apiLogOut,
   logOutAllDevices as apiLogOutAllDevices,
   restoreSession,
-} from "@/apis/api";
+} from "@/services/authService";
 import type { UserDataType } from "@/types/userDataType";
 type AuthState = {
   user: UserDataType | null;

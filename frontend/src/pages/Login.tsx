@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import GoogleSignInButton from "../components/GoogleSignInButton";
-import { xmrIdLogIn } from "../apis/api";
+import { xmrIdLogIn } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
 
 export default function Login() {
