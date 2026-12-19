@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { addDevice, BKASH_NUMBER, fetchMyDevices, type Device } from "../apis/api";
+import { addDevice, fetchMyDevices } from "../services/authService";
+import type { DeviceDataType } from "../types/deviceDataType";
+import envConfig from "../configs/envConfig";
 
-const STATUS_LABEL: Record<Device["status"], string> = {
+const STATUS_LABEL: Record<DeviceDataType["status"], string> = {
   pending: "Pending review",
   approved: "Added",
   rejected: "Rejected",
 };
 
 export default function Devices() {
-  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [devices, setDevices] = useState<DeviceDataType[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
 
@@ -139,10 +141,10 @@ function AddDeviceModal({ onClose, onAdded }: { onClose: () => void; onAdded: ()
         <div className="pay-box">
           <div className="pay-box-amount">৳400</div>
           <div>
-            {BKASH_NUMBER ? (
+            {envConfig.bkashNumber ? (
               <>
                 Send this amount via bKash "Send Money" to{" "}
-                <strong className="cyan">{BKASH_NUMBER}</strong>, then enter
+                <strong className="cyan">{envConfig.bkashNumber}</strong>, then enter
                 the transaction ID below.
               </>
             ) : (

@@ -4,7 +4,7 @@ import axios from 'axios';
 import {attachAuthInterceptor} from "@/apis/authInterceptor";
 
 const privateApi = axios.create({
-  baseURL: envConfig.backendURL,
+  baseURL: `${envConfig.backendURL}/api`,
   withCredentials: true,
 });
 

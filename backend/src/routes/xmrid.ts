@@ -2,10 +2,11 @@ import { Router } from "express";
 import type { RequestHandler } from "express";
 import User from "@/models/User.js";
 import type { UserDocument } from "@/models/User.js";
-import OtpCode from "@/models/OtpCode.js";
 import { comparePassword, hashPassword, isPasswordStrongEnough } from "@/utils/password.js";
-import { generateOtpCode, generateXmrId, hashOtpCode, OTP_MAX_ATTEMPTS, OTP_TTL_MS } from "@/utils/otp.js";
+import { generateXmrId } from "@/utils/otp.js";
 import { sendOtpEmail } from "@/utils/mailer.js";
+import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpStore.js";
+import type { OtpPurpose } from "@/utils/otpStore.js";
 import { revokeAllSessionsForUser } from "@/utils/sessionTokens.js";
 import { completeLogin } from "@/routes/auth.js";
 
@@ -40,48 +41,28 @@ async function createUniqueXmrId(): Promise<string> {
   throw new Error("Could not generate a unique XMR ID, please try again");
 }
 
-async function issueOtp(user: UserDocument, purpose: "signup" | "reset_password") {
-  // Invalidate any earlier, still-unconsumed code for the same purpose so
-  // only the most recently emailed code is ever valid.
-  await OtpCode.updateMany({ user: user._id, purpose, consumed: false }, { consumed: true });
-
-  const code = generateOtpCode();
-  await OtpCode.create({
-    user: user._id,
-    purpose,
-    codeHash: hashOtpCode(code),
-    expiresAt: new Date(Date.now() + OTP_TTL_MS),
-  });
+/**
+ * Issues a fresh OTP (stored in Redis, see @/utils/otpStore.ts) and emails
+ * it. Stays completely silent -- no email sent, no error thrown -- if a
+ * code for this (user, purpose) was already sent within the resend
+ * cooldown window, so every caller below can keep responding with the same
+ * generic message regardless of whether a new code actually went out.
+ */
+async function issueOtp(user: UserDocument, purpose: OtpPurpose) {
+  const code = await issueOtpBestEffort(String(user._id), purpose);
+  if (!code) return;
 
   const to = purpose === "reset_password" ? user.recoveryEmail || user.email : user.email;
   await sendOtpEmail(to, code, purpose);
 }
 
 /**
- * Consumes the newest matching OTP for (user, purpose). Throws a
- * human-readable message on any failure (none pending, expired, wrong code,
- * too many attempts) -- callers just need to turn that into a 400 response.
+ * Consumes the pending OTP for (user, purpose). Throws a human-readable
+ * message on any failure (none pending, expired, wrong code, too many
+ * attempts) -- callers just need to turn that into a 400 response.
  */
-async function consumeOtp(user: UserDocument, purpose: "signup" | "reset_password", code: string) {
-  const otp = await OtpCode.findOne({ user: user._id, purpose, consumed: false }).sort({
-    createdAt: -1,
-  });
-  if (!otp) throw new Error("No verification code is pending. Request a new one.");
-  if (otp.expiresAt.getTime() < Date.now()) throw new Error("This code has expired. Request a new one.");
-  if (otp.attempts >= OTP_MAX_ATTEMPTS) {
-    otp.consumed = true;
-    await otp.save();
-    throw new Error("Too many incorrect attempts. Request a new code.");
-  }
-
-  if (otp.codeHash !== hashOtpCode(code)) {
-    otp.attempts += 1;
-    await otp.save();
-    throw new Error("Incorrect code.");
-  }
-
-  otp.consumed = true;
-  await otp.save();
+async function consumeOtp(user: UserDocument, purpose: OtpPurpose, code: string) {
+  await consumeOtpRecord(String(user._id), purpose, code);
 }
 
 interface SignupBody {

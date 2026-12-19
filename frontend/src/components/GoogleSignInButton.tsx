@@ -1,11 +1,11 @@
-import { API_BASE } from "../apis/api";
+import envConfig from "../configs/envConfig";
 
 /**
  * Starts the backend OAuth redirect flow from an explicit user action.
  */
 export default function GoogleSignInButton() {
   const handleSignIn = () => {
-    window.location.assign(`${API_BASE}/api/auth/google/start`);
+    window.location.assign(`${envConfig.backendURL}/api/auth/google/start`);
   };
 
   return (

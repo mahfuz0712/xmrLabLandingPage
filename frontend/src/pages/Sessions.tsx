@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchSessions, revokeSession, type SessionInfo } from "../apis/api";
+import { fetchSessions, revokeSession } from "../services/authService";
+import type { SessionInfo } from "../types/sessionDataType";
 import { useAuth } from "../contexts/authContext";
 
 function describeUserAgent(ua: string): string {

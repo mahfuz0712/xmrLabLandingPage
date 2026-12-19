@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { approveDevice, fetchAllDevices, rejectDevice, type Device, type DeviceStatus } from "../apis/api";
+import { approveDevice, fetchAllDevices, rejectDevice } from "../services/authService";
+import type { DeviceDataType, DeviceStatus } from "../types/deviceDataType";
 
 const TABS: { label: string; value: DeviceStatus | "all" }[] = [
   { label: "Pending", value: "pending" },
@@ -10,7 +11,7 @@ const TABS: { label: string; value: DeviceStatus | "all" }[] = [
 
 export default function Admin() {
   const [tab, setTab] = useState<DeviceStatus | "all">("pending");
-  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [devices, setDevices] = useState<DeviceDataType[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 

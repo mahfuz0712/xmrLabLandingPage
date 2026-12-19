@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { xmrIdSignUp } from "../apis/api";
+import { xmrIdSignUp } from "../services/authService";
 
 export default function SignUp() {
   const navigate = useNavigate();

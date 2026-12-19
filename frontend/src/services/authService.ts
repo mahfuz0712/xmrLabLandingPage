@@ -1,23 +1,40 @@
 import privateApi from "@/apis/privateApi";
 import publicApi from "@/apis/publicApi";
 import type { UserDataType } from "@/types/userDataType";
-import type {DeviceDataType, DeviceStatus} from "@/types/deviceDataType";
-import { getAccessToken, setAccessToken } from "@/store/authStore";
-import type { LoginResult } from "@/types/sessionDataType";
-import {apiFetch} from "@/apis/api";
+import type { DeviceDataType, DeviceStatus } from "@/types/deviceDataType";
+import { setAccessToken, clearAccessToken } from "@/store/authStore";
+import type { LoginResult, SessionInfo } from "@/types/sessionDataType";
 
 function applySession(result: LoginResult): LoginResult {
   if (!result.twoFactorRequired) setAccessToken(result.accessToken);
   return result;
 }
 
+// ---- Public endpoints (no access token required) --------------------------
+
+/**
+ * Restores a session on page load using the httpOnly refresh cookie, before
+ * any UI that needs to know "is someone signed in" renders. Safe to call
+ * even when nobody is signed in (it just resolves false).
+ */
+export async function restoreSession(): Promise<boolean> {
+  try {
+    const { data } = await publicApi.post<{ accessToken?: string }>("/auth/refresh");
+    if (data.accessToken) {
+      setAccessToken(data.accessToken);
+      return true;
+    }
+    clearAccessToken();
+    return false;
+  } catch {
+    clearAccessToken();
+    return false;
+  }
+}
 
 export async function signInWithGoogle(idToken: string): Promise<LoginResult> {
-  const result = await apiFetch<LoginResult>("/api/auth/google", {
-    method: "POST",
-    body: JSON.stringify({ idToken }),
-  });
-  return applySession(result);
+  const { data } = await publicApi.post<LoginResult>("/auth/google", { idToken });
+  return applySession(data);
 }
 
 export async function xmrIdSignUp(payload: {
@@ -31,106 +48,114 @@ export async function xmrIdSignUp(payload: {
   country?: string;
   billingAddress?: string;
 }) {
-  return apiFetch<{ xmrId: string; email: string; message: string }>("/api/auth/xmrid/signup", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  const { data } = await publicApi.post<{ xmrId: string; email: string; message: string }>(
+    "/auth/xmrid/signup",
+    payload,
+  );
+  return data;
 }
 
 export async function verifySignupOtp(identifier: string, code: string): Promise<LoginResult> {
-  const result = await apiFetch<LoginResult>("/api/auth/xmrid/verify-signup", {
-    method: "POST",
-    body: JSON.stringify({ identifier, code }),
+  const { data } = await publicApi.post<LoginResult>("/auth/xmrid/verify-signup", {
+    identifier,
+    code,
   });
-  return applySession(result);
+  return applySession(data);
 }
 
-export function resendSignupOtp(identifier: string) {
-  return apiFetch<{ message: string }>("/api/auth/xmrid/resend-otp", {
-    method: "POST",
-    body: JSON.stringify({ identifier }),
+export async function resendSignupOtp(identifier: string) {
+  const { data } = await publicApi.post<{ message: string }>("/auth/xmrid/resend-otp", {
+    identifier,
   });
+  return data;
 }
 
 export async function xmrIdLogIn(xmrId: string, password: string): Promise<LoginResult> {
-  const result = await apiFetch<LoginResult>("/api/auth/xmrid/login", {
-    method: "POST",
-    body: JSON.stringify({ xmrId, password }),
-  });
-  return applySession(result);
+  const { data } = await publicApi.post<LoginResult>("/auth/xmrid/login", { xmrId, password });
+  return applySession(data);
 }
 
-export function forgotPassword(identifier: string) {
-  return apiFetch<{ message: string }>("/api/auth/forgot-password", {
-    method: "POST",
-    body: JSON.stringify({ identifier }),
+export async function forgotPassword(identifier: string) {
+  const { data } = await publicApi.post<{ message: string }>("/auth/forgot-password", {
+    identifier,
   });
+  return data;
 }
 
-export function resetPassword(identifier: string, code: string, newPassword: string) {
-  return apiFetch<{ message: string }>("/api/auth/reset-password", {
-    method: "POST",
-    body: JSON.stringify({ identifier, code, newPassword }),
+export async function resetPassword(identifier: string, code: string, newPassword: string) {
+  const { data } = await publicApi.post<{ message: string }>("/auth/reset-password", {
+    identifier,
+    code,
+    newPassword,
   });
+  return data;
 }
 
 export async function verifyTwoFactorLogin(pendingToken: string, code: string): Promise<LoginResult> {
-  const result = await apiFetch<LoginResult>("/api/auth/2fa/verify-login", {
-    method: "POST",
-    body: JSON.stringify({ pendingToken, code }),
+  const { data } = await publicApi.post<LoginResult>("/auth/2fa/verify-login", {
+    pendingToken,
+    code,
   });
-  return applySession(result);
+  return applySession(data);
 }
 
-export function setupTwoFactor() {
-  return apiFetch<{ secret: string; otpAuthUrl: string; qrDataUrl: string }>("/api/auth/2fa/setup", {
-    method: "POST",
-  });
-}
-
-export function enableTwoFactor(code: string) {
-  return apiFetch<{ message: string; backupCodes: string[] }>("/api/auth/2fa/enable", {
-    method: "POST",
-    body: JSON.stringify({ code }),
-  });
-}
-
-export function disableTwoFactor(code: string) {
-  return apiFetch<{ message: string }>("/api/auth/2fa/disable", {
-    method: "POST",
-    body: JSON.stringify({ code }),
-  });
-}
-
+// logout doesn't require an access token -- the refresh-token cookie is
+// what identifies the session being revoked -- so it goes through publicApi
+// rather than risking the private instance's 401-refresh-retry dance.
 export async function logOut() {
   try {
-    await apiFetch("/api/auth/logout", { method: "POST" });
+    await publicApi.post("/auth/logout");
   } finally {
-    setAccessToken(null);
+    clearAccessToken();
   }
 }
+
+// ---- Private endpoints (require the Bearer access token) -------------------
 
 export async function logOutAllDevices() {
   try {
-    await apiFetch("/api/auth/logout-all", { method: "POST" });
+    await privateApi.post("/auth/logout-all");
   } finally {
-    setAccessToken(null);
+    clearAccessToken();
   }
 }
 
-export function fetchSessions() {
-  return apiFetch<SessionInfo[]>("/api/auth/sessions");
+export async function fetchSessions() {
+  const { data } = await privateApi.get<SessionInfo[]>("/auth/sessions");
+  return data;
 }
 
-export function revokeSession(id: string) {
-  return apiFetch<{ ok: true }>(`/api/auth/sessions/${id}`, { method: "DELETE" });
+export async function revokeSession(id: string) {
+  const { data } = await privateApi.delete<{ ok: true }>(`/auth/sessions/${id}`);
+  return data;
 }
 
-export function fetchMe() {
-  return apiFetch<User>("/api/me");
+export async function setupTwoFactor() {
+  const { data } = await privateApi.post<{ secret: string; otpAuthUrl: string; qrDataUrl: string }>(
+    "/auth/2fa/setup",
+  );
+  return data;
 }
 
-export function updateMe(
+export async function enableTwoFactor(code: string) {
+  const { data } = await privateApi.post<{ message: string; backupCodes: string[] }>(
+    "/auth/2fa/enable",
+    { code },
+  );
+  return data;
+}
+
+export async function disableTwoFactor(code: string) {
+  const { data } = await privateApi.post<{ message: string }>("/auth/2fa/disable", { code });
+  return data;
+}
+
+export async function fetchMe() {
+  const { data } = await privateApi.get<UserDataType>("/me");
+  return data;
+}
+
+export async function updateMe(
   patch: Partial<
     Pick<
       UserDataType,
@@ -138,34 +163,40 @@ export function updateMe(
     >
   >,
 ) {
-  return apiFetch<UserDataType>("/api/me", { method: "PUT", body: JSON.stringify(patch) });
+  const { data } = await privateApi.put<UserDataType>("/me", patch);
+  return data;
 }
 
-export function fetchMyDevices() {
-  return apiFetch<DeviceDataType[]>("/api/devices");
+export async function fetchMyDevices() {
+  const { data } = await privateApi.get<DeviceDataType[]>("/devices");
+  return data;
 }
 
-export function addDevice(payload: {
+export async function addDevice(payload: {
   deviceId: string;
   model: string;
   buildNumber: string;
   bkashTransactionId: string;
 }) {
-  return apiFetch<DeviceDataType>("/api/devices", { method: "POST", body: JSON.stringify(payload) });
+  const { data } = await privateApi.post<DeviceDataType>("/devices", payload);
+  return data;
 }
 
-export function fetchAllDevices(status?: DeviceStatus) {
-  const qs = status ? `?status=${status}` : "";
-  return apiFetch<DeviceDataType[]>`/api/admin/devices${qs}`);
-}
-
-export function approveDevice(id: string) {
-  return apiFetch<DeviceDataType>(`/api/admin/devices/${id}/approve`, { method: "POST" });
-}
-
-export function rejectDevice(id: string, reason?: string) {
-  return apiFetch<DeviceDataType>(`/api/admin/devices/${id}/reject`, {
-    method: "POST",
-    body: JSON.stringify({ reason: reason || "" }),
+export async function fetchAllDevices(status?: DeviceStatus) {
+  const { data } = await privateApi.get<DeviceDataType[]>("/admin/devices", {
+    params: status ? { status } : undefined,
   });
+  return data;
+}
+
+export async function approveDevice(id: string) {
+  const { data } = await privateApi.post<DeviceDataType>(`/admin/devices/${id}/approve`);
+  return data;
+}
+
+export async function rejectDevice(id: string, reason?: string) {
+  const { data } = await privateApi.post<DeviceDataType>(`/admin/devices/${id}/reject`, {
+    reason: reason || "",
+  });
+  return data;
 }
