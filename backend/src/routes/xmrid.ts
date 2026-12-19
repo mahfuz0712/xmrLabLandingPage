@@ -9,7 +9,7 @@ import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpS
 import type { OtpPurpose } from "@/utils/otpStore";
 import { revokeAllSessionsForUser } from "@/utils/sessionTokens";
 import { completeLogin } from "@/routes/authRouter";
-
+import {NexusError, successResponse} from "nexus-backend";
 const router = Router();
 
 function adminEmails() {
@@ -84,20 +84,18 @@ const signup: RequestHandler<Record<string, never>, unknown, SignupBody> = async
     const password = typeof req.body?.password === "string" ? req.body.password : "";
 
     if (!name || !email || !password) {
-      return res.status(400).json({ error: "name, email and password are required" });
+      throw new NexusError("name, email and password are required", 400);
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: "That doesn't look like a valid email address" });
+      throw new NexusError("That doesn't look like a valid email address", 400);
     }
     if (!isPasswordStrongEnough(password)) {
-      return res.status(400).json({ error: "Password must be at least 8 characters" });
+      throw new NexusError("Password must be at least 8 characters", 400);
     }
 
     const existing = await User.findOne({ email });
     if (existing) {
-      return res.status(409).json({
-        error: "An account with this email already exists. Sign in instead, or use Forgot password.",
-      });
+      throw new NexusError("An account with this email already exists", 409);
     }
 
     const xmrId = await createUniqueXmrId();
@@ -118,11 +116,10 @@ const signup: RequestHandler<Record<string, never>, unknown, SignupBody> = async
 
     await issueOtp(user, "signup");
 
-    res.status(201).json({
+    res.status(201).json(successResponse({
       xmrId: user.xmrId,
-      email: user.email,
-      message: "A verification code has been emailed to you. Enter it to activate your XMR ID.",
-    });
+      email: user.email
+    }, "A verification code has been emailed to you. Enter it to activate your XMR ID."));
   } catch (err) {
     if (typeof err === "object" && err !== null && "code" in err && err.code === 11000) {
       return res.status(409).json({ error: "An account with this email already exists." });
