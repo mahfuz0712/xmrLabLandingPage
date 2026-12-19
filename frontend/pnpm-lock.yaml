@@ -15,8 +15,8 @@ importers:
         specifier: ^0.468.0
         version: 0.468.0(react@18.3.1)
       nexus-frontend:
-        specifier: ^1.0.2
-        version: 1.0.2(axios@1.22.0(debug@4.4.3))
+        specifier: 1.0.3
+        version: 1.0.3(axios@1.22.0(debug@4.4.3))
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -1012,8 +1012,8 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-  nexus-frontend@1.0.2:
-    resolution: {integrity: sha512-yr+pND5cfruig5m5AS8hylAbzj8L9hmKFdeuruBQzk7bmL8rENi6I0jH7Zxl8YfJ/BehDTDynY+GuqdaRuuu2Q==}
+  nexus-frontend@1.0.3:
+    resolution: {integrity: sha512-Ev5+ydD1ucb+c31R9V1n4Mv0oNxhsVj/TXJdZ0JAX2B/B6dI/1RX+I6EkXRPv2kcVeh1KkBYv0wMEtp+EHRRDA==}
     peerDependencies:
       axios: '>=1.16.1'
 
@@ -2187,7 +2187,7 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  nexus-frontend@1.0.2(axios@1.22.0(debug@4.4.3)):
+  nexus-frontend@1.0.3(axios@1.22.0(debug@4.4.3)):
     dependencies:
       axios: 1.22.0(debug@4.4.3)
 
