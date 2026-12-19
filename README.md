@@ -75,9 +75,6 @@ maintenance guide; there are no separate frontend or backend READMEs.
 
 Each app has its own `package.json`, `pnpm-lock.yaml`, and dependencies. There
 is no root `package.json` or Render Blueprint file in this repository.
-Keep each app's lockfile committed and regenerate it with `pnpm install` from
-that app's directory whenever its dependencies change; Render's frozen install
-requires the matching lockfile.
 
 ## Local setup and commands
 
@@ -275,7 +272,9 @@ want infrastructure-as-code).
 ### 1. Backend web service
 
 - Create a **Web Service** from this repository and set **Root Directory** to
-  `backend`.
+  `backend`. The backend lockfile is at `backend/pnpm-lock.yaml`; if the root
+  directory is left blank, the build runs in the repository root and cannot
+  find that lockfile.
 - **Build Command:** `pnpm install --frozen-lockfile && pnpm build`
 - **Start Command:** `pnpm start`
 - Add the backend variables from the table above in Render's environment
