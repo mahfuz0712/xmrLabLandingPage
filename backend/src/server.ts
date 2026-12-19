@@ -44,7 +44,7 @@ app.use((_: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-import authRoutes from "@/routes/auth";
+import authRoutes from "@/routes/authRouter";
 import xmridRoutes from "@/routes/xmrid";
 import twoFactorRoutes from "@/routes/twofactor";
 import meRoutes from "@/routes/me";

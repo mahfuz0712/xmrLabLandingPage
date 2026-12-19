@@ -8,7 +8,7 @@ import { sendOtpEmail } from "@/utils/mailer";
 import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpStore";
 import type { OtpPurpose } from "@/utils/otpStore";
 import { revokeAllSessionsForUser } from "@/utils/sessionTokens";
-import { completeLogin } from "@/routes/auth";
+import { completeLogin } from "@/routes/authRouter";
 
 const router = Router();
 
