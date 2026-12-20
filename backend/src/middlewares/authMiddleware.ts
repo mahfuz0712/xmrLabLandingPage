@@ -1,6 +1,7 @@
 import User from "@/models/userModel";
 import type { RequestHandler } from "express";
 import { verifyAccessToken } from "@/utils/jwt";
+import { NexusError } from "nexus-backend";
 
 /**
  * Requires a valid "Authorization: Bearer <access token>" header. Access
@@ -9,30 +10,31 @@ import { verifyAccessToken } from "@/utils/jwt";
  * (using its refresh-token cookie or, for the Android app, its stored
  * refresh token) to get a new one, then retry.
  */
-export const requireAuth: RequestHandler = async (req, res, next) => {
+export const requireAuth: RequestHandler = async (req, _res, next) => {
   try {
     const header = req.headers.authorization || "";
     const [scheme, token] = header.split(" ");
     if (scheme !== "Bearer" || !token) {
-      return res.status(401).json({ error: "Missing bearer token" });
+      throw new NexusError("Missing bearer token", 401);
     }
 
     const payload = verifyAccessToken(token);
     const user = await User.findById(payload.sub);
     if (!user) {
-      return res.status(404).json({ error: "User no longer exists" });
+      throw new NexusError("User no longer exists", 404);
     }
 
     req.user = user;
     next();
-  } catch {
-    return res.status(401).json({ error: "Invalid or expired access token" });
+  } catch (err) {
+    if (err instanceof NexusError) return next(err);
+    next(new NexusError("Invalid or expired access token", 401));
   }
 };
 
-export const requireAdmin: RequestHandler = (req, res, next) => {
+export const requireAdmin: RequestHandler = (req, _res, next) => {
   if (!req.user?.isAdmin) {
-    return res.status(403).json({ error: "Admin access required" });
+    return next(new NexusError("Admin access required", 403));
   }
   next();
 };

@@ -1,9 +1,8 @@
 import envConfig from '@/configs/envConfig';
-import {getAccessToken} from "@/store/authStore";
-import axios from 'axios';
-import {attachAuthInterceptor} from "@/apis/authInterceptor";
+import { getAccessToken } from "@/store/authStore";
+import { createNexusClient } from "nexus-frontend";
 
-const privateApi = axios.create({
+const privateApi = createNexusClient({
   baseURL: `${envConfig.backendURL}/api`,
   withCredentials: true,
 });
@@ -18,5 +17,11 @@ privateApi.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
-attachAuthInterceptor(privateApi);
+
+// No response interceptor here for the "access token expired, refresh and
+// retry" case: nexus-frontend's client already converts a failed response
+// into a thrown NexusError (see apis/publicApi.ts), which doesn't carry the
+// original request config the way a raw AxiosError does -- so there's
+// nothing left for an interceptor to replay. See apis/authRetry.ts, which
+// wraps a *call* (not the client) and simply invokes it again on a 401.
 export default privateApi;

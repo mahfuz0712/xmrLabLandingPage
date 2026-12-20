@@ -1,9 +1,8 @@
-import { Router } from "express";
-import Device from "@/models/deviceModel";
-import { requireAuth } from "@/middlewares/authMiddleware";
 import type { RequestHandler } from "express";
+import { NexusError, successResponse } from "nexus-backend";
+import Device from "@/models/deviceModel";
+import { asyncHandler } from "@/utils/asyncHandler";
 
-const router = Router();
 interface ActivationCheckBody {
   deviceId?: unknown;
 }
@@ -17,27 +16,25 @@ interface ActivationCheckBody {
  * because a device's build number legitimately changes after an OTA/
  * system update and would otherwise lock out an already-approved device.
  */
-const checkActivation: RequestHandler<
+export const checkActivation: RequestHandler<
   Record<string, never>,
   unknown,
   ActivationCheckBody
-> = async (req, res) => {
+> = asyncHandler(async (req, res) => {
   const { deviceId } = req.body || {};
   if (!deviceId) {
-    return res.status(400).json({ error: "deviceId is required" });
+    throw new NexusError("deviceId is required", 400);
   }
 
   const device = await Device.findOne({ owner: req.user._id, deviceId: String(deviceId).trim() });
 
   if (!device) {
-    return res.json({ authorized: false, reason: "not_registered" });
+    return res.json(successResponse({ authorized: false, reason: "not_registered" }));
   }
   if (device.status !== "approved") {
-    return res.json({ authorized: false, reason: device.status }); // "pending" | "rejected"
+    // "pending" | "rejected"
+    return res.json(successResponse({ authorized: false, reason: device.status }));
   }
 
-  res.json({ authorized: true, reason: "approved" });
-};
-router.post("/check", requireAuth, checkActivation);
-
-export default router;
+  res.json(successResponse({ authorized: true, reason: "approved" }));
+});

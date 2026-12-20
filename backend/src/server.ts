@@ -45,12 +45,12 @@ app.use((_: Request, res: Response, next: NextFunction) => {
 });
 
 import authRoutes from "@/routes/authRouter";
-import xmridRoutes from "@/routes/xmrid";
-import twoFactorRoutes from "@/routes/twofactor";
-import meRoutes from "@/routes/me";
-import devicesRoutes from "@/routes/devices";
-import adminRoutes from "@/routes/admin";
-import activationRoutes from "@/routes/activation";
+import xmridRoutes from "@/routes/xmridRouter";
+import twoFactorRoutes from "@/routes/twoFactorRouter";
+import meRoutes from "@/routes/meRouter";
+import devicesRoutes from "@/routes/deviceRouter";
+import adminRoutes from "@/routes/adminRouter";
+import activationRoutes from "@/routes/activationRouter";
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
 app.use("/api/auth", authRoutes);
