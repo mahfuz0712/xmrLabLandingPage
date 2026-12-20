@@ -1,5 +1,5 @@
+import type { NextFunction, Request, Response } from "express";
 import User from "@/models/userModel";
-import type { RequestHandler } from "express";
 import { verifyAccessToken } from "@/utils/jwt";
 import { NexusError } from "nexus-backend";
 
@@ -10,7 +10,7 @@ import { NexusError } from "nexus-backend";
  * (using its refresh-token cookie or, for the Android app, its stored
  * refresh token) to get a new one, then retry.
  */
-export const requireAuth: RequestHandler = async (req, _res, next) => {
+export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   try {
     const header = req.headers.authorization || "";
     const [scheme, token] = header.split(" ");
@@ -30,11 +30,11 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     if (err instanceof NexusError) return next(err);
     next(new NexusError("Invalid or expired access token", 401));
   }
-};
+}
 
-export const requireAdmin: RequestHandler = (req, _res, next) => {
+export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   if (!req.user?.isAdmin) {
     return next(new NexusError("Admin access required", 403));
   }
   next();
-};
+}

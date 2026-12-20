@@ -1,7 +1,6 @@
-import type { RequestHandler } from "express";
+import type { Request, Response } from "express";
 import { NexusError, successResponse } from "nexus-backend";
 import Device from "@/models/deviceModel";
-import { asyncHandler } from "@/utils/asyncHandler";
 
 const ACTIVATION_FEE_BDT = 400;
 
@@ -16,17 +15,13 @@ function isDuplicateKeyError(err: unknown): boolean {
   return typeof err === "object" && err !== null && "code" in err && (err as { code: unknown }).code === 11000;
 }
 
-export const listDevices: RequestHandler = asyncHandler(async (req, res) => {
+export async function listDevices(req: Request, res: Response) {
   const devices = await Device.find({ owner: req.user._id }).sort({ createdAt: -1 });
   res.json(successResponse(devices));
-});
+}
 
-export const registerDevice: RequestHandler<
-  Record<string, never>,
-  unknown,
-  RegisterDeviceBody
-> = asyncHandler(async (req, res) => {
-  const { deviceId, model, buildNumber, bkashTransactionId } = req.body || {};
+export async function registerDevice(req: Request, res: Response) {
+  const { deviceId, model, buildNumber, bkashTransactionId } = (req.body || {}) as RegisterDeviceBody;
 
   if (!deviceId || !model || !buildNumber || !bkashTransactionId) {
     throw new NexusError("deviceId, model, buildNumber and bkashTransactionId are all required", 400);
@@ -54,4 +49,4 @@ export const registerDevice: RequestHandler<
   }
 
   res.status(201).json(successResponse(device));
-});
+}
