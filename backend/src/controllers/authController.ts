@@ -1,5 +1,7 @@
 import type { Request, Response, RequestHandler } from "express";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { OAuth2Client } from "google-auth-library";
+import { NexusError, successResponse } from "nexus-backend";
 import User from "@/models/userModel";
 import type { UserDocument } from "@/types/userDataType";
 import { verifyGoogleIdToken, type GoogleUserInfo } from "@/utils/googleAuth";
@@ -17,10 +19,7 @@ import {
   hashRefreshToken,
 } from "@/utils/sessionTokens";
 import { getCookie } from "@/utils/cookies";
-import { timingSafeEqual } from "node:crypto";
-import { OAuth2Client } from "google-auth-library";
-
-
+import { asyncHandler } from "@/utils/asyncHandler";
 
 const STATE_COOKIE = "google_oauth_state";
 const STATE_COOKIE_PATH = "/api/auth/google";
@@ -37,8 +36,9 @@ function googleOAuthConfig() {
   const frontendUrl = process.env.FRONTEND_URL;
 
   if (!clientId || !clientSecret || !redirectUri || !frontendUrl) {
-    throw new Error(
+    throw new NexusError(
       "Google OAuth requires GOOGLE_WEB_CLIENT_ID, GOOGLE_WEB_CLIENT_SECRET, GOOGLE_REDIRECT_URI, and FRONTEND_URL",
+      500,
     );
   }
 
@@ -126,21 +126,20 @@ export async function completeLogin(user: UserDocument, req: Request, res: Respo
  * either a full session or a 2FA challenge. Creates the account on first
  * sign-in.
  */
-export const googleSignIn: RequestHandler<Record<string, never>, unknown, GoogleAuthBody> = async (
-  req,
-  res,
-) => {
-  try {
+export const googleSignIn: RequestHandler<Record<string, never>, unknown, GoogleAuthBody> = asyncHandler(
+  async (req, res) => {
     const { idToken } = req.body || {};
-    const info = await verifyGoogleIdToken(idToken);
+    let info: GoogleUserInfo;
+    try {
+      info = await verifyGoogleIdToken(idToken);
+    } catch (err) {
+      throw new NexusError(err instanceof Error ? err.message : "Google sign-in failed", 401);
+    }
     const user = await findOrCreateGoogleUser(info);
-    res.json(await completeLogin(user, req, res));
-  } catch (err) {
-    res.status(401).json({
-      error: err instanceof Error ? err.message : "Google sign-in failed",
-    });
-  }
-};
+    const result = await completeLogin(user, req, res);
+    res.json(successResponse(result));
+  },
+);
 
 export const startGoogleOAuth: RequestHandler = (_req, res) => {
   try {
@@ -167,7 +166,7 @@ export const startGoogleOAuth: RequestHandler = (_req, res) => {
   }
 };
 
-export const finishGoogleOAuth: RequestHandler = async (req:Request, res:Response) => {
+export const finishGoogleOAuth: RequestHandler = async (req: Request, res: Response) => {
   const stateCookie = getCookie(req, STATE_COOKIE);
   res.clearCookie(STATE_COOKIE, {
     httpOnly: true,
@@ -214,56 +213,58 @@ export const finishGoogleOAuth: RequestHandler = async (req:Request, res:Respons
 };
 
 /** POST /api/auth/refresh -- trades a refresh token for a new access token. */
-export const refresh: RequestHandler = async (req:Request, res:Response) => {
+export const refresh: RequestHandler = asyncHandler(async (req, res) => {
   const rawToken = readRefreshToken(req);
   if (!rawToken) {
-    return res.status(401).json({ error: "No refresh token provided" });
+    throw new NexusError("No refresh token provided", 401);
   }
   try {
     const { accessToken, refreshToken, user } = await rotateSessionTokens(rawToken, req, res);
-    res.json({ accessToken, refreshToken, user: toPublicUser(user) });
+    res.json(successResponse({ accessToken, refreshToken, user: toPublicUser(user) }));
   } catch (err) {
     clearRefreshCookie(res);
-    res.status(401).json({ error: err instanceof Error ? err.message : "Could not refresh session" });
+    throw new NexusError(err instanceof Error ? err.message : "Could not refresh session", 401);
   }
-};
+});
 
 /** POST /api/auth/logout -- ends just this one device's session. */
-export const logout: RequestHandler = async (req:Request, res:Response) => {
+export const logout: RequestHandler = asyncHandler(async (req, res) => {
   const rawToken = readRefreshToken(req);
   if (rawToken) await revokeSessionByToken(rawToken);
   clearRefreshCookie(res);
-  res.json({ ok: true });
-};
+  res.json(successResponse({ ok: true }));
+});
 
 /** POST /api/auth/logout-all -- ends every session on every device. */
-export const logoutAll: RequestHandler = async (req:Request, res:Response) => {
+export const logoutAll: RequestHandler = asyncHandler(async (req, res) => {
   await revokeAllSessionsForUser(String(req.user._id));
   clearRefreshCookie(res);
-  res.json({ ok: true });
-};
+  res.json(successResponse({ ok: true }));
+});
 
 /** GET /api/auth/sessions -- "logged in devices" list. */
-export const listSessions: RequestHandler = async (req:Request, res:Response) => {
+export const listSessions: RequestHandler = asyncHandler(async (req, res) => {
   const sessions = await listActiveSessions(String(req.user._id));
   const currentToken = readRefreshToken(req);
   const currentHash = currentToken ? hashRefreshToken(currentToken) : null;
 
   res.json(
-    sessions.map((s) => ({
-      id: s._id,
-      userAgent: s.userAgent,
-      ip: s.ip,
-      createdAt: s.createdAt,
-      lastUsedAt: s.lastUsedAt,
-      current: currentHash !== null && s.refreshTokenHash === currentHash,
-    })),
+    successResponse(
+      sessions.map((s) => ({
+        id: s._id,
+        userAgent: s.userAgent,
+        ip: s.ip,
+        createdAt: s.createdAt,
+        lastUsedAt: s.lastUsedAt,
+        current: currentHash !== null && s.refreshTokenHash === currentHash,
+      })),
+    ),
   );
-};
+});
 
 /** DELETE /api/auth/sessions/:id -- "log out this device" for one entry. */
-export const deleteSession: RequestHandler = async (req:Request, res:Response) => {
+export const deleteSession: RequestHandler = asyncHandler(async (req, res) => {
   const ok = await revokeSessionById(String(req.user._id), req.params.id);
-  if (!ok) return res.status(404).json({ error: "Session not found" });
-  res.json({ ok: true });
-};
+  if (!ok) throw new NexusError("Session not found", 404);
+  res.json(successResponse({ ok: true }));
+});

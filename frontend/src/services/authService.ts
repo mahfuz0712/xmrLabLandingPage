@@ -1,5 +1,6 @@
 import privateApi from "@/apis/privateApi";
 import publicApi from "@/apis/publicApi";
+import { withAccessTokenRetry } from "@/apis/authRetry";
 import type { UserDataType } from "@/types/userDataType";
 import type { DeviceDataType, DeviceStatus } from "@/types/deviceDataType";
 import { setAccessToken, clearAccessToken } from "@/store/authStore";
@@ -19,9 +20,10 @@ function applySession(result: LoginResult): LoginResult {
  */
 export async function restoreSession(): Promise<boolean> {
   try {
-    const { data } = await publicApi.post<{ accessToken?: string }>("/auth/refresh");
-    if (data.accessToken) {
-      setAccessToken(data.accessToken);
+    const response = await publicApi.post<{ accessToken?: string }>("/auth/refresh");
+    const accessToken = response.data.data?.accessToken;
+    if (accessToken) {
+      setAccessToken(accessToken);
       return true;
     }
     clearAccessToken();
@@ -33,8 +35,8 @@ export async function restoreSession(): Promise<boolean> {
 }
 
 export async function signInWithGoogle(idToken: string): Promise<LoginResult> {
-  const { data } = await publicApi.post<LoginResult>("/auth/google", { idToken });
-  return applySession(data);
+  const response = await publicApi.post<LoginResult>("/auth/google", { idToken });
+  return applySession(response.data.data);
 }
 
 export async function xmrIdSignUp(payload: {
@@ -48,60 +50,43 @@ export async function xmrIdSignUp(payload: {
   country?: string;
   billingAddress?: string;
 }) {
-  const { data } = await publicApi.post<{ xmrId: string; email: string; message: string }>(
-    "/auth/xmrid/signup",
-    payload,
-  );
-  return data;
+  const response = await publicApi.post<{ xmrId: string; email: string }>("/auth/xmrid/signup", payload);
+  return response.data.data;
 }
 
 export async function verifySignupOtp(identifier: string, code: string): Promise<LoginResult> {
-  const { data } = await publicApi.post<LoginResult>("/auth/xmrid/verify-signup", {
-    identifier,
-    code,
-  });
-  return applySession(data);
+  const response = await publicApi.post<LoginResult>("/auth/xmrid/verify-signup", { identifier, code });
+  return applySession(response.data.data);
 }
 
 export async function resendSignupOtp(identifier: string) {
-  const { data } = await publicApi.post<{ message: string }>("/auth/xmrid/resend-otp", {
-    identifier,
-  });
-  return data;
+  const response = await publicApi.post<null>("/auth/xmrid/resend-otp", { identifier });
+  return { message: response.data.message ?? "" };
 }
 
 export async function xmrIdLogIn(xmrId: string, password: string): Promise<LoginResult> {
-  const { data } = await publicApi.post<LoginResult>("/auth/xmrid/login", { xmrId, password });
-  return applySession(data);
+  const response = await publicApi.post<LoginResult>("/auth/xmrid/login", { xmrId, password });
+  return applySession(response.data.data);
 }
 
 export async function forgotPassword(identifier: string) {
-  const { data } = await publicApi.post<{ message: string }>("/auth/forgot-password", {
-    identifier,
-  });
-  return data;
+  const response = await publicApi.post<null>("/auth/forgot-password", { identifier });
+  return { message: response.data.message ?? "" };
 }
 
 export async function resetPassword(identifier: string, code: string, newPassword: string) {
-  const { data } = await publicApi.post<{ message: string }>("/auth/reset-password", {
-    identifier,
-    code,
-    newPassword,
-  });
-  return data;
+  const response = await publicApi.post<null>("/auth/reset-password", { identifier, code, newPassword });
+  return response.data.message;
 }
 
 export async function verifyTwoFactorLogin(pendingToken: string, code: string): Promise<LoginResult> {
-  const { data } = await publicApi.post<LoginResult>("/auth/2fa/verify-login", {
-    pendingToken,
-    code,
-  });
-  return applySession(data);
+  const response = await publicApi.post<LoginResult>("/auth/2fa/verify-login", { pendingToken, code });
+  return applySession(response.data.data);
 }
 
 // logout doesn't require an access token -- the refresh-token cookie is
 // what identifies the session being revoked -- so it goes through publicApi
-// rather than risking the private instance's 401-refresh-retry dance.
+// rather than the private instance's 401-refresh-retry dance.
 export async function logOut() {
   try {
     await publicApi.post("/auth/logout");
@@ -114,45 +99,42 @@ export async function logOut() {
 
 export async function logOutAllDevices() {
   try {
-    await privateApi.post("/auth/logout-all");
+    await withAccessTokenRetry(() => privateApi.post("/auth/logout-all"));
   } finally {
     clearAccessToken();
   }
 }
 
 export async function fetchSessions() {
-  const { data } = await privateApi.get<SessionInfo[]>("/auth/sessions");
-  return data;
+  const response = await withAccessTokenRetry(() => privateApi.get<SessionInfo[]>("/auth/sessions"));
+  return response.data.data;
 }
 
 export async function revokeSession(id: string) {
-  const { data } = await privateApi.delete<{ ok: true }>(`/auth/sessions/${id}`);
-  return data;
+  await withAccessTokenRetry(() => privateApi.delete<{ ok: true }>(`/auth/sessions/${id}`));
 }
 
 export async function setupTwoFactor() {
-  const { data } = await privateApi.post<{ secret: string; otpAuthUrl: string; qrDataUrl: string }>(
-    "/auth/2fa/setup",
+  const response = await withAccessTokenRetry(() =>
+    privateApi.post<{ secret: string; otpAuthUrl: string; qrDataUrl: string }>("/auth/2fa/setup"),
   );
-  return data;
+  return response.data.data;
 }
 
 export async function enableTwoFactor(code: string) {
-  const { data } = await privateApi.post<{ message: string; backupCodes: string[] }>(
-    "/auth/2fa/enable",
-    { code },
+  const response = await withAccessTokenRetry(() =>
+    privateApi.post<{ backupCodes: string[] }>("/auth/2fa/enable", { code }),
   );
-  return data;
+  return response.data.data;
 }
 
 export async function disableTwoFactor(code: string) {
-  const { data } = await privateApi.post<{ message: string }>("/auth/2fa/disable", { code });
-  return data;
+  await withAccessTokenRetry(() => privateApi.post("/auth/2fa/disable", { code }));
 }
 
 export async function fetchMe() {
-  const { data } = await privateApi.get<UserDataType>("/me");
-  return data;
+  const response = await withAccessTokenRetry(() => privateApi.get<UserDataType>("/me"));
+  return response.data.data;
 }
 
 export async function updateMe(
@@ -163,13 +145,13 @@ export async function updateMe(
     >
   >,
 ) {
-  const { data } = await privateApi.put<UserDataType>("/me", patch);
-  return data;
+  const response = await withAccessTokenRetry(() => privateApi.put<UserDataType>("/me", patch));
+  return response.data.data;
 }
 
 export async function fetchMyDevices() {
-  const { data } = await privateApi.get<DeviceDataType[]>("/devices");
-  return data;
+  const response = await withAccessTokenRetry(() => privateApi.get<DeviceDataType[]>("/devices"));
+  return response.data.data;
 }
 
 export async function addDevice(payload: {
@@ -178,25 +160,27 @@ export async function addDevice(payload: {
   buildNumber: string;
   bkashTransactionId: string;
 }) {
-  const { data } = await privateApi.post<DeviceDataType>("/devices", payload);
-  return data;
+  const response = await withAccessTokenRetry(() => privateApi.post<DeviceDataType>("/devices", payload));
+  return response.data.data;
 }
 
 export async function fetchAllDevices(status?: DeviceStatus) {
-  const { data } = await privateApi.get<DeviceDataType[]>("/admin/devices", {
-    params: status ? { status } : undefined,
-  });
-  return data;
+  const response = await withAccessTokenRetry(() =>
+    privateApi.get<DeviceDataType[]>("/admin/devices", { params: status ? { status } : undefined }),
+  );
+  return response.data.data;
 }
 
 export async function approveDevice(id: string) {
-  const { data } = await privateApi.post<DeviceDataType>(`/admin/devices/${id}/approve`);
-  return data;
+  const response = await withAccessTokenRetry(() =>
+    privateApi.post<DeviceDataType>(`/admin/devices/${id}/approve`),
+  );
+  return response.data.data;
 }
 
 export async function rejectDevice(id: string, reason?: string) {
-  const { data } = await privateApi.post<DeviceDataType>(`/admin/devices/${id}/reject`, {
-    reason: reason || "",
-  });
-  return data;
+  const response = await withAccessTokenRetry(() =>
+    privateApi.post<DeviceDataType>(`/admin/devices/${id}/reject`, { reason: reason || "" }),
+  );
+  return response.data.data;
 }
