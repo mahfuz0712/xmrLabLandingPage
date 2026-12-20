@@ -61,7 +61,7 @@ export default function StatusModal({ variant, message, onClose }: StatusModalPr
           </div>
         )}
 
-        <button type="button" className="btn-ghost status-modal-close" onClick={onClose}>
+        <button type="button" className="status-modal-close" onClick={onClose}>
           Close
         </button>
       </div>
