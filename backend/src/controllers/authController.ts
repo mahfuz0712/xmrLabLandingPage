@@ -365,32 +365,53 @@ export async function signup(req: Request, res: Response) {
   }
 
   const existing = await User.findOne({ email });
-  if (existing) {
+  if (existing?.emailVerified) {
     throw new NexusError("An account with this email already exists", 409);
   }
 
-  const xmrId = await createUniqueXmrId();
-  let user;
-  try {
-    user = await User.create({
-      xmrId,
-      email,
-      emailVerified: false,
-      passwordHash: await hashPassword(password),
-      name,
-      phone: str(body.phone, 40),
-      recoveryPhone: str(body.recoveryPhone, 40),
-      recoveryEmail: str(body.recoveryEmail, 200).toLowerCase(),
-      address: str(body.homeAddress, 500),
-      billingAddress: str(body.billingAddress, 500),
-      country: str(body.country, 120),
-      isAdmin: adminEmails().includes(email),
-    });
-  } catch (err) {
-    if (isDuplicateKeyError(err)) {
-      throw new NexusError("An account with this email already exists.", 409);
+  const passwordHash = await hashPassword(password);
+  let user: UserDocument;
+  if (existing) {
+    // A previous signup for this email was started but never verified --
+    // most commonly because the verification email failed to send (see the
+    // mailerConfig.ts fix: every OTP email silently failed for a while,
+    // which left exactly these orphaned, permanently-unverified accounts
+    // behind). Resume it instead of locking the email out forever: update
+    // their details with whatever they just submitted and send a fresh
+    // code, rather than throwing 409 against an account they can never
+    // actually finish creating.
+    existing.name = name;
+    existing.passwordHash = passwordHash;
+    existing.phone = str(body.phone, 40);
+    existing.recoveryPhone = str(body.recoveryPhone, 40);
+    existing.recoveryEmail = str(body.recoveryEmail, 200).toLowerCase();
+    existing.address = str(body.homeAddress, 500);
+    existing.billingAddress = str(body.billingAddress, 500);
+    existing.country = str(body.country, 120);
+    user = await existing.save();
+  } else {
+    const xmrId = await createUniqueXmrId();
+    try {
+      user = await User.create({
+        xmrId,
+        email,
+        emailVerified: false,
+        passwordHash,
+        name,
+        phone: str(body.phone, 40),
+        recoveryPhone: str(body.recoveryPhone, 40),
+        recoveryEmail: str(body.recoveryEmail, 200).toLowerCase(),
+        address: str(body.homeAddress, 500),
+        billingAddress: str(body.billingAddress, 500),
+        country: str(body.country, 120),
+        isAdmin: adminEmails().includes(email),
+      });
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        throw new NexusError("An account with this email already exists.", 409);
+      }
+      throw err;
     }
-    throw err;
   }
 
   await issueOtp(user, "signup");

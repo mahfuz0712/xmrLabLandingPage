@@ -2434,7 +2434,44 @@ button {
 }
 
 .status-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-top: 28px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  transition: 0.2s;
+  cursor: pointer;
+}
+
+/* Red, matching the ACCESS DENIED panel -- not the site-wide green
+   .btn-ghost, which would look wrong on an error popup. */
+.status-modal-denied .status-modal-close {
+  border-color: rgba(255, 16, 16, 0.4);
+  color: #ff9d9d;
+  background: rgba(255, 16, 16, 0.06);
+}
+
+.status-modal-denied .status-modal-close:hover {
+  border-color: #ff1010;
+  color: #ff1010;
+  background: rgba(255, 16, 16, 0.14);
+}
+
+/* Green, matching the ACCESS GRANTED panel. */
+.status-modal-granted .status-modal-close {
+  border-color: var(--button-green-border);
+  color: #91dca5;
+  background: rgba(69, 173, 92, 0.06);
+}
+
+.status-modal-granted .status-modal-close:hover {
+  border-color: var(--button-green);
+  color: var(--button-green);
+  background: var(--button-green-surface);
 }
 
 @keyframes status-modal-fade {
