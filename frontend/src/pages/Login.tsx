@@ -3,9 +3,11 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { xmrIdLogIn } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
+import { errorMessage, useStatusModal } from "@/contexts/statusModalContext";
 
 export default function Login() {
   const { user, loading, setUser } = useAuth();
+  const { showError } = useStatusModal();
   const location = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(location.search);
@@ -15,7 +17,6 @@ export default function Login() {
   const [xmrId, setXmrId] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   if (loading) return null;
 
@@ -27,7 +28,6 @@ export default function Login() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
     try {
       const result = await xmrIdLogIn(xmrId.trim(), password);
       if (result.twoFactorRequired) {
@@ -37,7 +37,10 @@ export default function Login() {
       setUser(result.user);
       navigate("/account");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed");
+      // Real backend message -- e.g. "Incorrect XMR ID/email or password",
+      // or "Your email isn't verified yet..." from NexusError, not a
+      // hardcoded "Sign-in failed" unless the error truly carries nothing.
+      showError(errorMessage(err, "Sign-in failed"));
     } finally {
       setSubmitting(false);
     }
@@ -81,7 +84,6 @@ export default function Login() {
             />
           </label>
 
-          {error && <p className="form-error">{error}</p>}
           {passwordReset && <p className="form-success">Password updated. Please sign in.</p>}
 
           <div className="form-actions">
