@@ -1,4 +1,4 @@
-import type { Request, Response, RequestHandler } from "express";
+import type { Request, Response } from "express";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { NexusError, successResponse } from "nexus-backend";
@@ -19,14 +19,22 @@ import {
   hashRefreshToken,
 } from "@/utils/sessionTokens";
 import { getCookie } from "@/utils/cookies";
-import { asyncHandler } from "@/utils/asyncHandler";
+import { comparePassword, hashPassword, isPasswordStrongEnough } from "@/utils/password";
+import { generateXmrId } from "@/utils/otp";
+import { sendOtpEmail } from "@/utils/mailer";
+import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpStore";
+import type { OtpPurpose } from "@/utils/otpStore";
+
+// -----------------------------------------------------------------------
+// Google OAuth + shared session/login helpers
+// -----------------------------------------------------------------------
 
 const STATE_COOKIE = "google_oauth_state";
 const STATE_COOKIE_PATH = "/api/auth/google";
 const OAUTH_STATE_MAX_AGE = 10 * 60 * 1000;
 
 interface GoogleAuthBody {
-  idToken?: string;
+  idToken?: unknown;
 }
 
 function googleOAuthConfig() {
@@ -125,23 +133,25 @@ export async function completeLogin(user: UserDocument, req: Request, res: Respo
  * obtain a Google ID token via Google Sign-In, post it here, and get back
  * either a full session or a 2FA challenge. Creates the account on first
  * sign-in.
+ *
+ * Express 5 forwards a rejected promise from an async route handler to the
+ * error middleware on its own, so throwing NexusError here is enough -- no
+ * asyncHandler wrapper needed.
  */
-export const googleSignIn: RequestHandler<Record<string, never>, unknown, GoogleAuthBody> = asyncHandler(
-  async (req, res) => {
-    const { idToken } = req.body || {};
-    let info: GoogleUserInfo;
-    try {
-      info = await verifyGoogleIdToken(idToken);
-    } catch (err) {
-      throw new NexusError(err instanceof Error ? err.message : "Google sign-in failed", 401);
-    }
-    const user = await findOrCreateGoogleUser(info);
-    const result = await completeLogin(user, req, res);
-    res.json(successResponse(result));
-  },
-);
+export async function googleSignIn(req: Request, res: Response) {
+  const { idToken } = (req.body || {}) as GoogleAuthBody;
+  let info: GoogleUserInfo;
+  try {
+    info = await verifyGoogleIdToken(typeof idToken === "string" ? idToken : undefined);
+  } catch (err) {
+    throw new NexusError(err instanceof Error ? err.message : "Google sign-in failed", 401);
+  }
+  const user = await findOrCreateGoogleUser(info);
+  const result = await completeLogin(user, req, res);
+  res.json(successResponse(result));
+}
 
-export const startGoogleOAuth: RequestHandler = (_req, res) => {
+export function startGoogleOAuth(_req: Request, res: Response) {
   try {
     const { client } = googleOAuthClient();
     const state = randomBytes(32).toString("base64url");
@@ -164,9 +174,9 @@ export const startGoogleOAuth: RequestHandler = (_req, res) => {
     console.error("Could not start Google OAuth:", err);
     res.status(500).send("Google sign-in is not configured correctly.");
   }
-};
+}
 
-export const finishGoogleOAuth: RequestHandler = async (req: Request, res: Response) => {
+export async function finishGoogleOAuth(req: Request, res: Response) {
   const stateCookie = getCookie(req, STATE_COOKIE);
   res.clearCookie(STATE_COOKIE, {
     httpOnly: true,
@@ -210,10 +220,10 @@ export const finishGoogleOAuth: RequestHandler = async (req: Request, res: Respo
       res.status(500).send("Google sign-in failed. Please return to the website and try again.");
     }
   }
-};
+}
 
 /** POST /api/auth/refresh -- trades a refresh token for a new access token. */
-export const refresh: RequestHandler = asyncHandler(async (req, res) => {
+export async function refresh(req: Request, res: Response) {
   const rawToken = readRefreshToken(req);
   if (!rawToken) {
     throw new NexusError("No refresh token provided", 401);
@@ -225,25 +235,25 @@ export const refresh: RequestHandler = asyncHandler(async (req, res) => {
     clearRefreshCookie(res);
     throw new NexusError(err instanceof Error ? err.message : "Could not refresh session", 401);
   }
-});
+}
 
 /** POST /api/auth/logout -- ends just this one device's session. */
-export const logout: RequestHandler = asyncHandler(async (req, res) => {
+export async function logout(req: Request, res: Response) {
   const rawToken = readRefreshToken(req);
   if (rawToken) await revokeSessionByToken(rawToken);
   clearRefreshCookie(res);
   res.json(successResponse({ ok: true }));
-});
+}
 
 /** POST /api/auth/logout-all -- ends every session on every device. */
-export const logoutAll: RequestHandler = asyncHandler(async (req, res) => {
+export async function logoutAll(req: Request, res: Response) {
   await revokeAllSessionsForUser(String(req.user._id));
   clearRefreshCookie(res);
   res.json(successResponse({ ok: true }));
-});
+}
 
 /** GET /api/auth/sessions -- "logged in devices" list. */
-export const listSessions: RequestHandler = asyncHandler(async (req, res) => {
+export async function listSessions(req: Request, res: Response) {
   const sessions = await listActiveSessions(String(req.user._id));
   const currentToken = readRefreshToken(req);
   const currentHash = currentToken ? hashRefreshToken(currentToken) : null;
@@ -260,11 +270,264 @@ export const listSessions: RequestHandler = asyncHandler(async (req, res) => {
       })),
     ),
   );
-});
+}
 
 /** DELETE /api/auth/sessions/:id -- "log out this device" for one entry. */
-export const deleteSession: RequestHandler = asyncHandler(async (req, res) => {
+export async function deleteSession(req: Request, res: Response) {
   const ok = await revokeSessionById(String(req.user._id), req.params.id);
   if (!ok) throw new NexusError("Session not found", 404);
   res.json(successResponse({ ok: true }));
-});
+}
+
+// -----------------------------------------------------------------------
+// XMR ID (email + password) accounts -- signup, verify, login, password reset
+// -----------------------------------------------------------------------
+
+function str(value: unknown, max = 500): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function isDuplicateKeyError(err: unknown): boolean {
+  return typeof err === "object" && err !== null && "code" in err && (err as { code: unknown }).code === 11000;
+}
+
+async function findUserByIdentifier(identifier: string): Promise<UserDocument | null> {
+  const value = identifier.trim();
+  if (!value) return null;
+  return User.findOne({
+    $or: [{ email: value.toLowerCase() }, { xmrId: value.toUpperCase() }],
+  });
+}
+
+async function createUniqueXmrId(): Promise<string> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const candidate = generateXmrId();
+    // eslint-disable-next-line no-await-in-loop
+    const existing = await User.findOne({ xmrId: candidate });
+    if (!existing) return candidate;
+  }
+  throw new NexusError("Could not generate a unique XMR ID, please try again", 500);
+}
+
+/**
+ * Issues a fresh OTP (stored in Redis, see @/utils/otpStore.ts) and emails
+ * it. Stays completely silent -- no email sent, no error thrown -- if a
+ * code for this (user, purpose) was already sent within the resend
+ * cooldown window, so every caller below can keep responding with the same
+ * generic message regardless of whether a new code actually went out.
+ */
+async function issueOtp(user: UserDocument, purpose: OtpPurpose) {
+  const code = await issueOtpBestEffort(String(user._id), purpose);
+  if (!code) return;
+
+  const to = purpose === "reset_password" ? user.recoveryEmail || user.email : user.email;
+  await sendOtpEmail(to, code, purpose);
+}
+
+/**
+ * Consumes the pending OTP for (user, purpose). Throws a NexusError(400) on
+ * any failure (none pending, expired, wrong code, too many attempts).
+ */
+async function consumeOtp(user: UserDocument, purpose: OtpPurpose, code: string) {
+  try {
+    await consumeOtpRecord(String(user._id), purpose, code);
+  } catch (err) {
+    throw new NexusError(err instanceof Error ? err.message : "Could not verify code", 400);
+  }
+}
+
+interface SignupBody {
+  name?: unknown;
+  email?: unknown;
+  password?: unknown;
+  phone?: unknown;
+  recoveryPhone?: unknown;
+  recoveryEmail?: unknown;
+  homeAddress?: unknown;
+  country?: unknown;
+  billingAddress?: unknown;
+}
+
+export async function signup(req: Request, res: Response) {
+  const body = (req.body || {}) as SignupBody;
+  const name = str(body.name, 120);
+  const email = str(body.email, 200).toLowerCase();
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!name || !email || !password) {
+    throw new NexusError("name, email and password are required", 400);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new NexusError("That doesn't look like a valid email address", 400);
+  }
+  if (!isPasswordStrongEnough(password)) {
+    throw new NexusError("Password must be at least 8 characters", 400);
+  }
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    throw new NexusError("An account with this email already exists", 409);
+  }
+
+  const xmrId = await createUniqueXmrId();
+  let user;
+  try {
+    user = await User.create({
+      xmrId,
+      email,
+      emailVerified: false,
+      passwordHash: await hashPassword(password),
+      name,
+      phone: str(body.phone, 40),
+      recoveryPhone: str(body.recoveryPhone, 40),
+      recoveryEmail: str(body.recoveryEmail, 200).toLowerCase(),
+      address: str(body.homeAddress, 500),
+      billingAddress: str(body.billingAddress, 500),
+      country: str(body.country, 120),
+      isAdmin: adminEmails().includes(email),
+    });
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      throw new NexusError("An account with this email already exists.", 409);
+    }
+    throw err;
+  }
+
+  await issueOtp(user, "signup");
+
+  res
+    .status(201)
+    .json(
+      successResponse(
+        { xmrId: user.xmrId, email: user.email },
+        "A verification code has been emailed to you. Enter it to activate your XMR ID.",
+      ),
+    );
+}
+
+interface IdentifierCodeBody {
+  identifier?: unknown;
+  code?: unknown;
+}
+
+export async function verifySignup(req: Request, res: Response) {
+  const body = (req.body || {}) as IdentifierCodeBody;
+  const identifier = str(body.identifier, 200);
+  const code = str(body.code, 12);
+  if (!identifier || !code) {
+    throw new NexusError("identifier and code are required", 400);
+  }
+
+  const user = await findUserByIdentifier(identifier);
+  if (!user) throw new NexusError("Account not found", 404);
+  if (user.emailVerified) throw new NexusError("This account is already verified", 400);
+
+  await consumeOtp(user, "signup", code);
+  user.emailVerified = true;
+  await user.save();
+
+  const result = await completeLogin(user, req, res);
+  res.json(successResponse(result));
+}
+
+interface IdentifierBody {
+  identifier?: unknown;
+}
+
+export async function resendSignupOtp(req: Request, res: Response) {
+  const body = (req.body || {}) as IdentifierBody;
+  const identifier = str(body.identifier, 200);
+  const user = identifier ? await findUserByIdentifier(identifier) : null;
+  // Always respond the same way whether or not the account exists, so this
+  // endpoint can't be used to check which emails/XMR IDs are registered.
+  if (user && !user.emailVerified) {
+    await issueOtp(user, "signup");
+  }
+  res.json(
+    successResponse(null, "If that account exists and isn't verified yet, a new code has been emailed."),
+  );
+}
+
+interface LoginBody {
+  xmrId?: unknown;
+  password?: unknown;
+}
+
+export async function login(req: Request, res: Response) {
+  const body = (req.body || {}) as LoginBody;
+  const identifier = str(body.xmrId, 200);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!identifier || !password) {
+    throw new NexusError("XMR ID (or email) and password are required", 400);
+  }
+
+  const value = identifier.trim();
+  const user = await User.findOne({
+    $or: [{ email: value.toLowerCase() }, { xmrId: value.toUpperCase() }],
+  }).select("+passwordHash");
+  const passwordHash = user?.passwordHash;
+  if (!user || !passwordHash || !(await comparePassword(password, passwordHash))) {
+    throw new NexusError("Incorrect XMR ID/email or password", 401);
+  }
+  if (!user.emailVerified) {
+    await issueOtp(user, "signup");
+    throw new NexusError("Your email isn't verified yet. We've emailed you a new verification code.", 403, {
+      requiresVerification: true,
+      xmrId: user.xmrId,
+    });
+  }
+
+  const result = await completeLogin(user, req, res);
+  res.json(successResponse(result));
+}
+
+export async function forgotPassword(req: Request, res: Response) {
+  const body = (req.body || {}) as IdentifierBody;
+  const identifier = str(body.identifier, 200);
+  const user = identifier ? await findUserByIdentifier(identifier) : null;
+  // Only XMR ID accounts (which have a password) can reset a password this
+  // way; a Google-only account simply signs in with Google again.
+  if (user && user.passwordHash) {
+    await issueOtp(user, "reset_password");
+  }
+  res.json(
+    successResponse(
+      null,
+      "If that account exists, a password reset code has been emailed to its recovery address. " +
+        "(Phone/SMS delivery isn't available yet -- email only, for now.)",
+    ),
+  );
+}
+
+interface ResetPasswordBody {
+  identifier?: unknown;
+  code?: unknown;
+  newPassword?: unknown;
+}
+
+export async function resetPassword(req: Request, res: Response) {
+  const body = (req.body || {}) as ResetPasswordBody;
+  const identifier = str(body.identifier, 200);
+  const code = str(body.code, 12);
+  const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+  if (!identifier || !code || !newPassword) {
+    throw new NexusError("identifier, code and newPassword are required", 400);
+  }
+  if (!isPasswordStrongEnough(newPassword)) {
+    throw new NexusError("Password must be at least 8 characters", 400);
+  }
+
+  const user = await findUserByIdentifier(identifier);
+  if (!user || !user.passwordHash) {
+    throw new NexusError("Incorrect code", 400); // don't reveal account existence
+  }
+
+  await consumeOtp(user, "reset_password", code);
+  user.passwordHash = await hashPassword(newPassword);
+  await user.save();
+  // A password reset is a strong signal the old password may have leaked
+  // -- sign every device out so a new password is required everywhere.
+  await revokeAllSessionsForUser(String(user._id));
+
+  res.json(successResponse(null, "Password updated. Please sign in again."));
+}

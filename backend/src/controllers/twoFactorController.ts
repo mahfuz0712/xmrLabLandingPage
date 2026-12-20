@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, Response } from "express";
 import { NexusError, successResponse } from "nexus-backend";
 import User from "@/models/userModel";
 import { verifyTwoFactorPendingToken } from "@/utils/jwt";
@@ -6,7 +6,6 @@ import { generateBackupCode, hashOtpCode } from "@/utils/otp";
 import { generateTotpSecret, totpOtpAuthUrl, totpQrDataUrl, verifyTotpCode } from "@/utils/totp";
 import { createSessionTokens } from "@/utils/sessionTokens";
 import { toPublicUser } from "@/utils/userView";
-import { asyncHandler } from "@/utils/asyncHandler";
 
 const BACKUP_CODE_COUNT = 8;
 
@@ -21,7 +20,7 @@ function str(value: unknown, max = 32): string {
  * POST /2fa/enable. This avoids a user getting locked out by scanning a QR
  * code into the wrong app, or not at all.
  */
-export const setup: RequestHandler = asyncHandler(async (req, res) => {
+export async function setup(req: Request, res: Response) {
   const secret = generateTotpSecret();
   req.user.twoFactorSecret = secret;
   await req.user.save();
@@ -34,61 +33,59 @@ export const setup: RequestHandler = asyncHandler(async (req, res) => {
       qrDataUrl: await totpQrDataUrl(otpAuthUrl),
     }),
   );
-});
+}
 
 interface CodeBody {
   code?: unknown;
 }
 
-export const enable: RequestHandler<Record<string, never>, unknown, CodeBody> = asyncHandler(
-  async (req, res) => {
-    const code = str(req.body?.code, 12);
-    const user = await User.findById(req.user._id).select("+twoFactorSecret");
-    const secret = user?.twoFactorSecret;
-    if (!user || !secret) {
-      throw new NexusError("Call POST /api/auth/2fa/setup first", 400);
-    }
-    if (!verifyTotpCode(code, secret)) {
-      throw new NexusError("Incorrect code", 401);
-    }
+export async function enable(req: Request, res: Response) {
+  const body = (req.body || {}) as CodeBody;
+  const code = str(body.code, 12);
+  const user = await User.findById(req.user._id).select("+twoFactorSecret");
+  const secret = user?.twoFactorSecret;
+  if (!user || !secret) {
+    throw new NexusError("Call POST /api/auth/2fa/setup first", 400);
+  }
+  if (!verifyTotpCode(code, secret)) {
+    throw new NexusError("Incorrect code", 401);
+  }
 
-    const backupCodes = Array.from({ length: BACKUP_CODE_COUNT }, () => generateBackupCode());
-    user.twoFactorEnabled = true;
-    user.twoFactorBackupCodeHashes = backupCodes.map(hashOtpCode);
-    await user.save();
+  const backupCodes = Array.from({ length: BACKUP_CODE_COUNT }, () => generateBackupCode());
+  user.twoFactorEnabled = true;
+  user.twoFactorBackupCodeHashes = backupCodes.map(hashOtpCode);
+  await user.save();
 
-    res.json(
-      successResponse(
-        // Shown exactly once -- store these somewhere safe.
-        { backupCodes },
-        "Two-factor authentication is now enabled.",
-      ),
-    );
-  },
-);
+  res.json(
+    successResponse(
+      // Shown exactly once -- store these somewhere safe.
+      { backupCodes },
+      "Two-factor authentication is now enabled.",
+    ),
+  );
+}
 
-export const disable: RequestHandler<Record<string, never>, unknown, CodeBody> = asyncHandler(
-  async (req, res) => {
-    const code = str(req.body?.code, 12);
-    const user = await User.findById(req.user._id).select("+twoFactorSecret +twoFactorBackupCodeHashes");
-    if (!user?.twoFactorEnabled) {
-      throw new NexusError("Two-factor authentication isn't enabled", 400);
-    }
+export async function disable(req: Request, res: Response) {
+  const body = (req.body || {}) as CodeBody;
+  const code = str(body.code, 12);
+  const user = await User.findById(req.user._id).select("+twoFactorSecret +twoFactorBackupCodeHashes");
+  if (!user?.twoFactorEnabled) {
+    throw new NexusError("Two-factor authentication isn't enabled", 400);
+  }
 
-    const validTotp = verifyTotpCode(code, user.twoFactorSecret || "");
-    const validBackup = user.twoFactorBackupCodeHashes.includes(hashOtpCode(code));
-    if (!validTotp && !validBackup) {
-      throw new NexusError("Incorrect code", 401);
-    }
+  const validTotp = verifyTotpCode(code, user.twoFactorSecret || "");
+  const validBackup = user.twoFactorBackupCodeHashes.includes(hashOtpCode(code));
+  if (!validTotp && !validBackup) {
+    throw new NexusError("Incorrect code", 401);
+  }
 
-    user.twoFactorEnabled = false;
-    user.twoFactorSecret = undefined;
-    user.twoFactorBackupCodeHashes = [];
-    await user.save();
+  user.twoFactorEnabled = false;
+  user.twoFactorSecret = undefined;
+  user.twoFactorBackupCodeHashes = [];
+  await user.save();
 
-    res.json(successResponse(null, "Two-factor authentication is now disabled."));
-  },
-);
+  res.json(successResponse(null, "Two-factor authentication is now disabled."));
+}
 
 interface VerifyLoginBody {
   pendingToken?: unknown;
@@ -101,39 +98,38 @@ interface VerifyLoginBody {
  * /api/auth/xmrid/login, or the #pendingToken= fragment the web OAuth
  * redirect flow uses.
  */
-export const verifyLogin: RequestHandler<Record<string, never>, unknown, VerifyLoginBody> = asyncHandler(
-  async (req, res) => {
-    const pendingToken = str(req.body?.pendingToken, 2000);
-    const code = str(req.body?.code, 12);
-    if (!pendingToken || !code) {
-      throw new NexusError("pendingToken and code are required", 400);
-    }
+export async function verifyLogin(req: Request, res: Response) {
+  const body = (req.body || {}) as VerifyLoginBody;
+  const pendingToken = str(body.pendingToken, 2000);
+  const code = str(body.code, 12);
+  if (!pendingToken || !code) {
+    throw new NexusError("pendingToken and code are required", 400);
+  }
 
-    let sub: string;
-    try {
-      ({ sub } = verifyTwoFactorPendingToken(pendingToken));
-    } catch {
-      throw new NexusError("Invalid or expired login attempt", 401);
-    }
-    const user = await User.findById(sub).select("+twoFactorSecret +twoFactorBackupCodeHashes");
-    if (!user || !user.twoFactorEnabled) {
-      throw new NexusError("Invalid or expired login attempt", 401);
-    }
+  let sub: string;
+  try {
+    ({ sub } = verifyTwoFactorPendingToken(pendingToken));
+  } catch {
+    throw new NexusError("Invalid or expired login attempt", 401);
+  }
+  const user = await User.findById(sub).select("+twoFactorSecret +twoFactorBackupCodeHashes");
+  if (!user || !user.twoFactorEnabled) {
+    throw new NexusError("Invalid or expired login attempt", 401);
+  }
 
-    const validTotp = verifyTotpCode(code, user.twoFactorSecret || "");
-    const backupHash = hashOtpCode(code);
-    const backupIndex = user.twoFactorBackupCodeHashes.indexOf(backupHash);
+  const validTotp = verifyTotpCode(code, user.twoFactorSecret || "");
+  const backupHash = hashOtpCode(code);
+  const backupIndex = user.twoFactorBackupCodeHashes.indexOf(backupHash);
 
-    if (!validTotp && backupIndex === -1) {
-      throw new NexusError("Incorrect code", 401);
-    }
-    if (backupIndex !== -1) {
-      // Backup codes are single-use.
-      user.twoFactorBackupCodeHashes.splice(backupIndex, 1);
-      await user.save();
-    }
+  if (!validTotp && backupIndex === -1) {
+    throw new NexusError("Incorrect code", 401);
+  }
+  if (backupIndex !== -1) {
+    // Backup codes are single-use.
+    user.twoFactorBackupCodeHashes.splice(backupIndex, 1);
+    await user.save();
+  }
 
-    const { accessToken, refreshToken } = await createSessionTokens(user, req, res);
-    res.json(successResponse({ twoFactorRequired: false, accessToken, refreshToken, user: toPublicUser(user) }));
-  },
-);
+  const { accessToken, refreshToken } = await createSessionTokens(user, req, res);
+  res.json(successResponse({ twoFactorRequired: false, accessToken, refreshToken, user: toPublicUser(user) }));
+}

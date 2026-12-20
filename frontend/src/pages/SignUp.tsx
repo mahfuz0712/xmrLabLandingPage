@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { xmrIdSignUp } from "../services/authService";
+import { errorMessage, useStatusModal } from "@/contexts/statusModalContext";
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const { showError } = useStatusModal();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,12 +16,10 @@ export default function SignUp() {
   const [country, setCountry] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
     try {
       const { xmrId } = await xmrIdSignUp({
         name,
@@ -34,7 +34,9 @@ export default function SignUp() {
       });
       navigate(`/verify-email?identifier=${encodeURIComponent(xmrId)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign up");
+      // Shows the real NexusError message from the backend (e.g. "An
+      // account with this email already exists") -- never a canned string.
+      showError(errorMessage(err, "Could not sign up"));
     } finally {
       setSubmitting(false);
     }
@@ -110,8 +112,6 @@ export default function SignUp() {
               placeholder="Optional -- defaults to home address if left blank"
             />
           </label>
-
-          {error && <p className="form-error">{error}</p>}
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
