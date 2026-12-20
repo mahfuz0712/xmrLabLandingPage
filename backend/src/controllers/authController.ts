@@ -274,7 +274,7 @@ export async function listSessions(req: Request, res: Response) {
 
 /** DELETE /api/auth/sessions/:id -- "log out this device" for one entry. */
 export async function deleteSession(req: Request, res: Response) {
-  const ok = await revokeSessionById(String(req.user._id), req.params.id);
+  const ok = await revokeSessionById(String(req.user._id), String(req.params.id));
   if (!ok) throw new NexusError("Session not found", 404);
   res.json(successResponse({ ok: true }));
 }
