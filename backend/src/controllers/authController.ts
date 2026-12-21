@@ -22,8 +22,19 @@ import { getCookie } from "@/utils/cookies";
 import { comparePassword, hashPassword, isPasswordStrongEnough } from "@/utils/password";
 import { generateXmrId } from "@/utils/otp";
 import { sendOtpEmail } from "@/utils/mailer";
-import { consumeOtp as consumeOtpRecord, issueOtpBestEffort } from "@/utils/otpStore";
+import {
+  consumeOtp as consumeOtpRecord,
+  issueOtp as issueOtpRecord,
+  issueOtpBestEffort,
+  OtpCooldownError,
+} from "@/utils/otpStore";
 import type { OtpPurpose } from "@/utils/otpStore";
+import {
+  deletePendingSignup,
+  readPendingSignup,
+  savePendingSignup,
+  type PendingSignup,
+} from "@/utils/pendingSignupStore";
 
 // -----------------------------------------------------------------------
 // Google OAuth + shared session/login helpers
@@ -325,12 +336,16 @@ async function issueOtp(user: UserDocument, purpose: OtpPurpose) {
 }
 
 /**
- * Consumes the pending OTP for (user, purpose). Throws a NexusError(400) on
- * any failure (none pending, expired, wrong code, too many attempts).
+ * Consumes the pending OTP for (key, purpose). Throws a NexusError(400) on
+ * any failure (none pending, expired, wrong code, too many attempts). `key`
+ * is either an existing user (its id is used) or, for signup -- where no
+ * account exists yet to key off of -- the plain email address the OTP was
+ * issued against.
  */
-async function consumeOtp(user: UserDocument, purpose: OtpPurpose, code: string) {
+async function consumeOtp(key: UserDocument | string, purpose: OtpPurpose, code: string) {
+  const idKey = typeof key === "string" ? key : String(key._id);
   try {
-    await consumeOtpRecord(String(user._id), purpose, code);
+    await consumeOtpRecord(idKey, purpose, code);
   } catch (err) {
     throw new NexusError(err instanceof Error ? err.message : "Could not verify code", 400);
   }
@@ -364,64 +379,51 @@ export async function signup(req: Request, res: Response) {
     throw new NexusError("Password must be at least 8 characters", 400);
   }
 
-  const existing = await User.findOne({ email });
-  if (existing?.emailVerified) {
+  const existingVerified = await User.findOne({ email, emailVerified: true });
+  if (existingVerified) {
     throw new NexusError("An account with this email already exists", 409);
   }
 
-  const passwordHash = await hashPassword(password);
-  let user: UserDocument;
-  if (existing) {
-    // A previous signup for this email was started but never verified --
-    // most commonly because the verification email failed to send (see the
-    // mailerConfig.ts fix: every OTP email silently failed for a while,
-    // which left exactly these orphaned, permanently-unverified accounts
-    // behind). Resume it instead of locking the email out forever: update
-    // their details with whatever they just submitted and send a fresh
-    // code, rather than throwing 409 against an account they can never
-    // actually finish creating.
-    existing.name = name;
-    existing.passwordHash = passwordHash;
-    existing.phone = str(body.phone, 40);
-    existing.recoveryPhone = str(body.recoveryPhone, 40);
-    existing.recoveryEmail = str(body.recoveryEmail, 200).toLowerCase();
-    existing.address = str(body.homeAddress, 500);
-    existing.billingAddress = str(body.billingAddress, 500);
-    existing.country = str(body.country, 120);
-    user = await existing.save();
-  } else {
-    const xmrId = await createUniqueXmrId();
-    try {
-      user = await User.create({
-        xmrId,
-        email,
-        emailVerified: false,
-        passwordHash,
-        name,
-        phone: str(body.phone, 40),
-        recoveryPhone: str(body.recoveryPhone, 40),
-        recoveryEmail: str(body.recoveryEmail, 200).toLowerCase(),
-        address: str(body.homeAddress, 500),
-        billingAddress: str(body.billingAddress, 500),
-        country: str(body.country, 120),
-        isAdmin: adminEmails().includes(email),
-      });
-    } catch (err) {
-      if (isDuplicateKeyError(err)) {
-        throw new NexusError("An account with this email already exists.", 409);
-      }
-      throw err;
-    }
-  }
+  // No account is created here -- just the submitted details, held in
+  // Redis against this email until the OTP below is verified. If the code
+  // never arrives or nobody comes back to enter it, this key simply
+  // expires and the email was never touched in MongoDB at all.
+  //
+  // (Also clears any unverified User document already sitting on this
+  // email from before this change -- the old signup() created the account
+  // immediately and only verified it after, so a run of failed OTP emails
+  // left permanently-stuck, permanently-blocking accounts behind. This
+  // line retires any of those the moment the same email tries again.)
+  await User.deleteOne({ email, emailVerified: false });
 
-  await issueOtp(user, "signup");
+  const pending: PendingSignup = {
+    name,
+    email,
+    passwordHash: await hashPassword(password),
+    phone: str(body.phone, 40),
+    recoveryPhone: str(body.recoveryPhone, 40),
+    recoveryEmail: str(body.recoveryEmail, 200).toLowerCase(),
+    address: str(body.homeAddress, 500),
+    billingAddress: str(body.billingAddress, 500),
+    country: str(body.country, 120),
+  };
+  await savePendingSignup(email, pending);
+
+  let code: string;
+  try {
+    code = await issueOtpRecord(email, "signup");
+  } catch (err) {
+    if (err instanceof OtpCooldownError) throw new NexusError(err.message, 429);
+    throw err;
+  }
+  await sendOtpEmail(email, code, "signup");
 
   res
     .status(201)
     .json(
       successResponse(
-        { xmrId: user.xmrId, email: user.email },
-        "A verification code has been emailed to you. Enter it to activate your XMR ID.",
+        { email },
+        "A verification code has been emailed to you. Enter it to finish creating your XMR ID.",
       ),
     );
 }
@@ -433,19 +435,58 @@ interface IdentifierCodeBody {
 
 export async function verifySignup(req: Request, res: Response) {
   const body = (req.body || {}) as IdentifierCodeBody;
-  const identifier = str(body.identifier, 200);
+  // "identifier" here is always the email the pending signup was started
+  // with -- there's no XMR ID yet, since no account exists until this
+  // verification succeeds.
+  const email = str(body.identifier, 200).toLowerCase();
   const code = str(body.code, 12);
-  if (!identifier || !code) {
+  if (!email || !code) {
     throw new NexusError("identifier and code are required", 400);
   }
 
-  const user = await findUserByIdentifier(identifier);
-  if (!user) throw new NexusError("Account not found", 404);
-  if (user.emailVerified) throw new NexusError("This account is already verified", 400);
+  await consumeOtp(email, "signup", code);
 
-  await consumeOtp(user, "signup", code);
-  user.emailVerified = true;
-  await user.save();
+  const pending = await readPendingSignup(email);
+  if (!pending) {
+    throw new NexusError(
+      "Your signup session has expired or wasn't found. Please sign up again.",
+      400,
+    );
+  }
+
+  // Guards a narrow race: two verify attempts for the same pending signup,
+  // or a Google sign-in on this email in between signup and verify.
+  const alreadyVerified = await User.findOne({ email, emailVerified: true });
+  if (alreadyVerified) {
+    await deletePendingSignup(email);
+    throw new NexusError("An account with this email already exists", 409);
+  }
+
+  const xmrId = await createUniqueXmrId();
+  let user: UserDocument;
+  try {
+    user = await User.create({
+      xmrId,
+      email: pending.email,
+      emailVerified: true,
+      passwordHash: pending.passwordHash,
+      name: pending.name,
+      phone: pending.phone,
+      recoveryPhone: pending.recoveryPhone,
+      recoveryEmail: pending.recoveryEmail,
+      address: pending.address,
+      billingAddress: pending.billingAddress,
+      country: pending.country,
+      isAdmin: adminEmails().includes(email),
+    });
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      await deletePendingSignup(email);
+      throw new NexusError("An account with this email already exists.", 409);
+    }
+    throw err;
+  }
+  await deletePendingSignup(email);
 
   const result = await completeLogin(user, req, res);
   res.json(successResponse(result));
@@ -457,15 +498,21 @@ interface IdentifierBody {
 
 export async function resendSignupOtp(req: Request, res: Response) {
   const body = (req.body || {}) as IdentifierBody;
-  const identifier = str(body.identifier, 200);
-  const user = identifier ? await findUserByIdentifier(identifier) : null;
-  // Always respond the same way whether or not the account exists, so this
-  // endpoint can't be used to check which emails/XMR IDs are registered.
-  if (user && !user.emailVerified) {
-    await issueOtp(user, "signup");
+  const email = str(body.identifier, 200).toLowerCase();
+
+  // Always respond the same way whether or not a signup is actually
+  // pending for this email, so this endpoint can't be used to check which
+  // emails are registered or mid-signup.
+  if (email) {
+    const verifiedExists = await User.findOne({ email, emailVerified: true });
+    const pending = verifiedExists ? null : await readPendingSignup(email);
+    if (pending) {
+      const code = await issueOtpBestEffort(email, "signup");
+      if (code) await sendOtpEmail(email, code, "signup");
+    }
   }
   res.json(
-    successResponse(null, "If that account exists and isn't verified yet, a new code has been emailed."),
+    successResponse(null, "If a signup is pending for that email, a new code has been emailed."),
   );
 }
 
@@ -491,11 +538,15 @@ export async function login(req: Request, res: Response) {
     throw new NexusError("Incorrect XMR ID/email or password", 401);
   }
   if (!user.emailVerified) {
-    await issueOtp(user, "signup");
-    throw new NexusError("Your email isn't verified yet. We've emailed you a new verification code.", 403, {
-      requiresVerification: true,
-      xmrId: user.xmrId,
-    });
+    // Accounts are only ever created already-verified now (see signup()/
+    // verifySignup()) -- reaching this means a leftover row from before
+    // that change. There's no pending signup record to reissue a code
+    // against, so the only way forward is a fresh signup, which will also
+    // retire this stuck row the moment it's resubmitted.
+    throw new NexusError(
+      "This account was never verified. Please sign up again with this email to get a new verification code.",
+      403,
+    );
   }
 
   const result = await completeLogin(user, req, res);
