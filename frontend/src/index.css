@@ -103,15 +103,12 @@ button {
   letter-spacing: .08em
 }
 
-.brand-mark {
-  width: 34px;
+.brand-logo {
+  width: 54px;
   height: 34px;
-  border: 1px solid var(--cyan);
-  color: var(--cyan);
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%)
+  object-fit: contain;
+  flex-shrink: 0;
+  opacity: .9
 }
 
 .brand small {
@@ -1089,12 +1086,6 @@ button {
   border-radius: 50%
 }
 
-.footer-brand-logo {
-  height: 18px;
-  width: auto;
-  opacity: .85
-}
-
 .docs-page {
   padding-top: 75px;
   padding-bottom: 110px;
@@ -1924,8 +1915,8 @@ button {
     font-size: 14px;
   }
 
-  .brand-mark {
-    width: 30px;
+  .brand-logo {
+    width: 48px;
     height: 30px;
   }
 

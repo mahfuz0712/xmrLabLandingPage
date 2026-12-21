@@ -21,7 +21,11 @@ function Header() {
     <header className="site-header">
       <div className="container nav-wrap">
         <Link to="/" className="brand" onClick={close}>
-          <span className="brand-mark">X</span>
+          <img
+            src="/logo.png"
+            alt="XMR Electronics Ltd"
+            className="brand-logo"
+          />
           <span>
             XMR<span className="cyan"> LAB</span>
             <small>ANDROID LINUX ENVIRONMENT</small>
@@ -84,7 +88,11 @@ function Footer() {
     <footer className="site-footer">
       <div className="container footer-main">
         <Link to="/" className="brand">
-          <span className="brand-mark">X</span>
+          <img
+            src="/logo.png"
+            alt="XMR Electronics Ltd"
+            className="brand-logo"
+          />
           <span>
             XMR<span className="cyan"> LAB</span>
             <small>ANDROID LINUX ENVIRONMENT</small>
@@ -112,11 +120,6 @@ function Footer() {
 
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} XMR LAB. OPEN-SOURCE PROJECT.</span>
-        <img
-          src="/xmr-electronics-logo.png"
-          alt="XMR Electronics Ltd"
-          className="footer-brand-logo"
-        />
         <span>
           DESIGNED IN THE MUX INTERFACE LANGUAGE <i />
         </span>
