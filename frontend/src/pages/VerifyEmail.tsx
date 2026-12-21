@@ -57,7 +57,7 @@ export default function VerifyEmail() {
 
         <form className="account-form" onSubmit={handleSubmit}>
           <label>
-            XMR ID or email
+            Email
             <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} required />
           </label>
           <label>

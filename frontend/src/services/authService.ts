@@ -50,7 +50,9 @@ export async function xmrIdSignUp(payload: {
   country?: string;
   billingAddress?: string;
 }) {
-  const response = await publicApi.post<{ xmrId: string; email: string }>("/auth/xmrid/signup", payload);
+  // No account exists yet at this point -- it's only created once the OTP
+  // below is verified -- so the backend has no xmrId to hand back here.
+  const response = await publicApi.post<{ email: string }>("/auth/xmrid/signup", payload);
   return response.data.data;
 }
 

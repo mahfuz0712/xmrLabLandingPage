@@ -21,7 +21,7 @@ export default function SignUp() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const { xmrId } = await xmrIdSignUp({
+      const { email: pendingEmail } = await xmrIdSignUp({
         name,
         email,
         password,
@@ -32,7 +32,9 @@ export default function SignUp() {
         country,
         billingAddress,
       });
-      navigate(`/verify-email?identifier=${encodeURIComponent(xmrId)}`);
+      // No XMR ID exists yet -- the account isn't created until the OTP
+      // below is verified -- so verification is keyed off the email.
+      navigate(`/verify-email?identifier=${encodeURIComponent(pendingEmail)}`);
     } catch (err) {
       // Shows the real NexusError message from the backend (e.g. "An
       // account with this email already exists") -- never a canned string.
