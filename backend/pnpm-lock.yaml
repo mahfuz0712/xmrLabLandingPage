@@ -39,8 +39,8 @@ importers:
         specifier: ^1.12.1
         version: 1.12.1
       nexus-backend:
-        specifier: 1.1.5
-        version: 1.1.5(axios@1.22.0)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.3.0)(helmet@9.0.0)(mongoose@8.24.15)(morgan@1.12.1)(multer@2.5.0)(node-cache@5.1.2)(resend@6.48.0)(socket.io@4.8.4)
+        specifier: 1.1.6
+        version: 1.1.6(axios@1.22.0)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.3.0)(helmet@9.0.0)(mongoose@8.24.15)(morgan@1.12.1)(multer@2.5.0)(node-cache@5.1.2)(resend@6.48.0)(socket.io@4.8.4)
       otplib:
         specifier: ^12.0.1
         version: 12.0.1
@@ -972,8 +972,8 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  nexus-backend@1.1.5:
-    resolution: {integrity: sha512-HNAhzI/MdA/+QPPu4Gw+d7wMVFsZrOgLxrscXHCatLE4FD4an66bCs0CMNfD84DdRs8XVUcjR0u90bV1FdVryQ==}
+  nexus-backend@1.1.6:
+    resolution: {integrity: sha512-9fM6rC7oKQCAubnq2GGptKg0WqCWCMPvIlJPcmvSLHy82PIPw36cHQFLIR7+9l7ahlM94gbGFUa85CXdAut7IQ==}
     engines: {node: '>=26.0.0'}
     peerDependencies:
       axios: ^1.16.1
@@ -2211,7 +2211,7 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  nexus-backend@1.1.5(axios@1.22.0)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.3.0)(helmet@9.0.0)(mongoose@8.24.15)(morgan@1.12.1)(multer@2.5.0)(node-cache@5.1.2)(resend@6.48.0)(socket.io@4.8.4):
+  nexus-backend@1.1.6(axios@1.22.0)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.3.0)(helmet@9.0.0)(mongoose@8.24.15)(morgan@1.12.1)(multer@2.5.0)(node-cache@5.1.2)(resend@6.48.0)(socket.io@4.8.4):
     dependencies:
       axios: 1.22.0
       cookie-parser: 1.4.7
