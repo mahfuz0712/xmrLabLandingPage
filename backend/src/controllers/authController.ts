@@ -321,18 +321,52 @@ async function createUniqueXmrId(): Promise<string> {
 }
 
 /**
+ * sendOtpEmail() throws a plain Error (not a NexusError) when the mail
+ * provider reports a failure -- nexus-backend's error middleware only
+ * forwards a NexusError's own message to the response, so a raw Error from
+ * here used to come out the other end as a bare, unhelpful "Internal
+ * Server Error" instead of the real reason. Wrapping it here is what makes
+ * that real reason (e.g. a Resend delivery failure) actually visible.
+ */
+async function sendOtpEmailOrFail(to: string, code: string, purpose: OtpPurpose) {
+  try {
+    await sendOtpEmail(to, code, purpose);
+  } catch (err) {
+    throw new NexusError(
+      err instanceof Error ? err.message : "Could not send the verification email. Please try again.",
+      502,
+    );
+  }
+}
+
+/**
+ * Same send, but for call sites that must respond identically whether or
+ * not anything actually happened (resend-otp, forgot-password) -- a mail
+ * provider hiccup there should be logged, not turned into a 500 that
+ * breaks the enumeration-safe "we responded the same either way" contract.
+ */
+async function sendOtpEmailBestEffort(to: string, code: string, purpose: OtpPurpose) {
+  try {
+    await sendOtpEmail(to, code, purpose);
+  } catch (err) {
+    console.error(`Failed to send ${purpose} OTP email:`, err);
+  }
+}
+
+/**
  * Issues a fresh OTP (stored in Redis, see @/utils/otpStore.ts) and emails
  * it. Stays completely silent -- no email sent, no error thrown -- if a
  * code for this (user, purpose) was already sent within the resend
- * cooldown window, so every caller below can keep responding with the same
- * generic message regardless of whether a new code actually went out.
+ * cooldown window, or if sending it fails outright, so every caller below
+ * can keep responding with the same generic message regardless of whether
+ * a new code actually went out.
  */
 async function issueOtp(user: UserDocument, purpose: OtpPurpose) {
   const code = await issueOtpBestEffort(String(user._id), purpose);
   if (!code) return;
 
   const to = purpose === "reset_password" ? user.recoveryEmail || user.email : user.email;
-  await sendOtpEmail(to, code, purpose);
+  await sendOtpEmailBestEffort(to, code, purpose);
 }
 
 /**
@@ -416,7 +450,7 @@ export async function signup(req: Request, res: Response) {
     if (err instanceof OtpCooldownError) throw new NexusError(err.message, 429);
     throw err;
   }
-  await sendOtpEmail(email, code, "signup");
+  await sendOtpEmailOrFail(email, code, "signup");
 
   res
     .status(201)
@@ -508,7 +542,7 @@ export async function resendSignupOtp(req: Request, res: Response) {
     const pending = verifiedExists ? null : await readPendingSignup(email);
     if (pending) {
       const code = await issueOtpBestEffort(email, "signup");
-      if (code) await sendOtpEmail(email, code, "signup");
+      if (code) await sendOtpEmailBestEffort(email, code, "signup");
     }
   }
   res.json(
