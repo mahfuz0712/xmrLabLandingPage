@@ -1,0 +1,90 @@
+import { useState } from "react";
+import {
+  ArrowDownToLine,
+  ArrowUpRight,
+  Github,
+  Menu,
+  UserCircle2,
+  X,
+} from "lucide-react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/authContext";
+import { GITHUB_URL, RELEASES_URL } from "@/lib/site";
+
+
+
+export default function Header() {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const close = () => setOpen(false);
+  const { user } = useAuth();
+
+  return (
+    <header className="site-header">
+      <div className="nav-wrap container">
+        <Link to="/" className="brand" onClick={close}>
+          <img
+            src="/logo.png"
+            alt="XMR Electronics Ltd"
+            className="brand-logo"
+          />
+          <span>
+            XMR<span className="cyan"> LAB</span>
+            <small>ANDROID LINUX ENVIRONMENT</small>
+          </span>
+        </Link>
+
+        <button
+          className="mobile-toggle"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle navigation"
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+
+        <nav className={open ? "nav-links open" : "nav-links"}>
+          <a
+            href={location.pathname === "/" ? "#features" : "/#features"}
+            onClick={close}
+          >
+            Features
+          </a>
+          <a
+            href={location.pathname === "/" ? "#screenshots" : "/#screenshots"}
+            onClick={close}
+          >
+            Screenshots
+          </a>
+          <NavLink to="/docs" onClick={close}>
+            Documentation
+          </NavLink>
+          <NavLink
+            to={user ? "/account" : "/login"}
+            onClick={close}
+            className="nav-account"
+          >
+            <UserCircle2 size={15} /> {user ? "My Account" : "Sign in"}
+          </NavLink>
+          <a
+            className="nav-github"
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={close}
+          >
+            <Github size={15} /> GitHub <ArrowUpRight size={13} />
+          </a>
+          <a
+            className="nav-download"
+            href={RELEASES_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={close}
+          >
+            <ArrowDownToLine size={15} /> Download
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}
