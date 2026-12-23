@@ -7,7 +7,7 @@ import {
   UserCircle2,
   X,
 } from "lucide-react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/authContext";
 import { GITHUB_URL, RELEASES_URL } from "@/lib/site";
 
@@ -15,7 +15,6 @@ import { GITHUB_URL, RELEASES_URL } from "@/lib/site";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
-  const location = useLocation();
   const close = () => setOpen(false);
   const { user } = useAuth();
 
