@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import { RequireAdmin, RequireAuth } from "@/components/RequireAuth";
+import { RequireAdmin, RequireAuth } from "@/routes/RequireAuth";
 import SiteLayout from "@/layouts/SiteLayout";
 import Account from "@/pages/Account";
 import Admin from "@/pages/Admin";
