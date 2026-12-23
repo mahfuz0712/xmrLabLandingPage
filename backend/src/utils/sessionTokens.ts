@@ -1,4 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+} from "node:crypto";
 import type { Request, Response } from "express";
 import Session from "@/models/sessionModel";
 import User from "@/models/userModel";
@@ -10,6 +15,7 @@ export { clearRefreshCookie } from "@/utils/cookies";
 
 const REFRESH_TOKEN_TTL_DAYS = Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30);
 const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+const REFRESH_TOKEN_REUSE_GRACE_MS = 30_000;
 
 export interface IssuedSession {
   accessToken: string;
@@ -26,6 +32,73 @@ function hashToken(token: string): string {
 
 function newRawRefreshToken(): string {
   return randomBytes(48).toString("hex");
+}
+
+function refreshTokenEncryptionKey(): Buffer {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not set (see backend/README.md)");
+  }
+  return createHash("sha256")
+    .update("xmr-lab-refresh-grace:")
+    .update(secret)
+    .digest();
+}
+
+function encryptRefreshToken(token: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", refreshTokenEncryptionKey(), iv);
+  const ciphertext = Buffer.concat([
+    cipher.update(token, "utf8"),
+    cipher.final(),
+  ]);
+  return [iv, cipher.getAuthTag(), ciphertext]
+    .map((part) => part.toString("base64"))
+    .join(".");
+}
+
+function decryptRefreshToken(encryptedToken: string): string {
+  const [encodedIv, encodedTag, encodedCiphertext] = encryptedToken.split(".");
+  if (!encodedIv || !encodedTag || !encodedCiphertext) {
+    throw new Error("Stored refresh token grace data is malformed");
+  }
+
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    refreshTokenEncryptionKey(),
+    Buffer.from(encodedIv, "base64"),
+  );
+  decipher.setAuthTag(Buffer.from(encodedTag, "base64"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encodedCiphertext, "base64")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+async function recoverConcurrentRefresh(
+  tokenHash: string,
+  res: Response,
+): Promise<(IssuedSession & { user: UserDocument }) | null> {
+  const now = new Date();
+  const session = await Session.findOne({
+    previousRefreshTokenHash: tokenHash,
+    previousRefreshTokenValidUntil: { $gt: now },
+    revoked: false,
+    expiresAt: { $gt: now },
+  }).select("+previousRefreshTokenEncrypted");
+
+  if (!session?.previousRefreshTokenEncrypted) return null;
+
+  const refreshToken = decryptRefreshToken(
+    session.previousRefreshTokenEncrypted,
+  );
+  const user = await User.findById(session.user);
+  if (!user) {
+    throw new Error("User no longer exists");
+  }
+
+  setRefreshCookie(res, refreshToken, REFRESH_TOKEN_TTL_MS);
+  return { accessToken: signAccessToken(user), refreshToken, user };
 }
 
 function clientIp(req: Request): string {
@@ -68,20 +141,28 @@ export function readRefreshToken(req: Request): string | undefined {
 
 /**
  * Rotates a refresh token: the old one stops working immediately (its hash
- * is overwritten) and a new one is issued. This limits how long a stolen
- * refresh token is useful for, and makes reuse of an old, already-rotated
- * token detectable (it will simply fail to match any session).
+ * is overwritten) and a new one is issued. For a brief grace period, a
+ * repeated request using the just-rotated token receives the same replacement
+ * token, so concurrent refreshes converge instead of invalidating the session.
+ * Reuse after that grace period fails.
  */
 export async function rotateSessionTokens(
   rawRefreshToken: string,
   req: Request,
   res: Response,
 ): Promise<IssuedSession & { user: UserDocument }> {
+  const currentTokenHash = hashToken(rawRefreshToken);
+  const now = new Date();
   const session = await Session.findOne({
-    refreshTokenHash: hashToken(rawRefreshToken),
+    refreshTokenHash: currentTokenHash,
     revoked: false,
+    expiresAt: { $gt: now },
   });
-  if (!session || session.expiresAt.getTime() < Date.now()) {
+
+  if (!session) {
+    const recovered = await recoverConcurrentRefresh(currentTokenHash, res);
+    if (recovered) return recovered;
+
     throw new Error("Refresh token is invalid, expired, or has been revoked");
   }
 
@@ -91,19 +172,56 @@ export async function rotateSessionTokens(
   }
 
   const newRefreshToken = newRawRefreshToken();
-  session.refreshTokenHash = hashToken(newRefreshToken);
-  session.lastUsedAt = new Date();
-  session.expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-  session.userAgent = userAgentOf(req);
-  session.ip = clientIp(req);
-  await session.save();
+  const rotatedAt = new Date();
+  const rotation = await Session.updateOne(
+    {
+      _id: session._id,
+      refreshTokenHash: currentTokenHash,
+      revoked: false,
+      expiresAt: { $gt: rotatedAt },
+    },
+    {
+      $set: {
+        refreshTokenHash: hashToken(newRefreshToken),
+        previousRefreshTokenHash: currentTokenHash,
+        previousRefreshTokenEncrypted: encryptRefreshToken(newRefreshToken),
+        previousRefreshTokenValidUntil: new Date(
+          rotatedAt.getTime() + REFRESH_TOKEN_REUSE_GRACE_MS,
+        ),
+        lastUsedAt: rotatedAt,
+        expiresAt: new Date(rotatedAt.getTime() + REFRESH_TOKEN_TTL_MS),
+        userAgent: userAgentOf(req),
+        ip: clientIp(req),
+      },
+    },
+  );
+
+  if (rotation.modifiedCount === 0) {
+    const recovered = await recoverConcurrentRefresh(currentTokenHash, res);
+    if (recovered) return recovered;
+
+    throw new Error("Refresh token was rotated by another request");
+  }
 
   setRefreshCookie(res, newRefreshToken, REFRESH_TOKEN_TTL_MS);
   return { accessToken: signAccessToken(user), refreshToken: newRefreshToken, user };
 }
 
 export async function revokeSessionByToken(rawRefreshToken: string): Promise<void> {
-  await Session.updateOne({ refreshTokenHash: hashToken(rawRefreshToken) }, { revoked: true });
+  const tokenHash = hashToken(rawRefreshToken);
+  const now = new Date();
+  await Session.updateOne(
+    {
+      $or: [
+        { refreshTokenHash: tokenHash },
+        {
+          previousRefreshTokenHash: tokenHash,
+          previousRefreshTokenValidUntil: { $gt: now },
+        },
+      ],
+    },
+    { revoked: true },
+  );
 }
 
 export async function revokeAllSessionsForUser(userId: string): Promise<void> {

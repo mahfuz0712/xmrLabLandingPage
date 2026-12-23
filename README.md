@@ -176,10 +176,12 @@ Every login (Google or XMR ID) issues **two tokens**:
   For the Android app (no cookie jar), the same refresh token is also
   returned as a `refreshToken` field in the JSON body; the app stores it in
   `EncryptedSharedPreferences` and sends it back as a body field instead of a
-  cookie. The database only ever stores a one-way hash of the refresh token,
-  never the token itself. Every refresh **rotates** the token (the old one
-  stops working immediately), which limits how long a stolen refresh token
-  stays useful.
+  cookie. The database stores a one-way hash of the active token. It also
+  keeps the previous token's hash and an encrypted copy of the replacement
+  for use during a 30-second grace window, allowing concurrent refresh
+  requests to receive the same replacement token. Outside that window, a
+  rotated token is invalid. The active token still rotates on refresh,
+  limiting how long a stolen refresh token stays useful.
 
 Each refresh token is tied to a **session** (`Session` model: user agent, IP,
 created/last-used time). `GET /api/auth/sessions` is the "currently logged in

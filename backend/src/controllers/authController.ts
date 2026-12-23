@@ -243,7 +243,8 @@ export async function refresh(req: Request, res: Response) {
     const { accessToken, refreshToken, user } = await rotateSessionTokens(rawToken, req, res);
     res.json(successResponse({ accessToken, refreshToken, user: toPublicUser(user) }));
   } catch (err) {
-    clearRefreshCookie(res);
+    // A concurrent refresh may already have rotated this token and set the
+    // replacement cookie. Do not let a late 401 response erase that cookie.
     throw new NexusError(err instanceof Error ? err.message : "Could not refresh session", 401);
   }
 }

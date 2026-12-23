@@ -5,6 +5,9 @@ const sessionSchema = new Schema<SessionRecord>(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     refreshTokenHash: { type: String, required: true, unique: true, index: true },
+    previousRefreshTokenHash: { type: String, select: false },
+    previousRefreshTokenEncrypted: { type: String, select: false },
+    previousRefreshTokenValidUntil: { type: Date, select: false },
     userAgent: { type: String, default: "" },
     ip: { type: String, default: "" },
     lastUsedAt: { type: Date, default: () => new Date() },
