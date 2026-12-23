@@ -4,23 +4,27 @@ import { clearAccessToken, setAccessToken } from "@/store/authStore";
 
 let refreshInFlight: Promise<boolean> | null = null;
 
-// Shared by every concurrent 401 so a burst of private calls only ever
-// triggers one /auth/refresh request, not one per call.
-function tryRefresh(): Promise<boolean> {
+// Share refresh requests across startup restoration and concurrent 401s.
+export function refreshAccessToken(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    const request = (async () => {
       try {
         const response = await publicApi.post<{ accessToken?: string }>("/auth/refresh");
         const accessToken = response.data.data?.accessToken;
-        if (!accessToken) return false;
+        if (!accessToken) {
+          clearAccessToken();
+          return false;
+        }
         setAccessToken(accessToken);
         return true;
       } catch {
+        clearAccessToken();
         return false;
-      } finally {
-        refreshInFlight = null;
       }
     })();
+    refreshInFlight = request.finally(() => {
+      refreshInFlight = null;
+    });
   }
   return refreshInFlight;
 }
@@ -36,7 +40,7 @@ export async function withAccessTokenRetry<T>(fn: () => Promise<T>): Promise<T> 
   } catch (err) {
     if (!isNexusStatus(err, 401)) throw err;
 
-    const refreshed = await tryRefresh();
+    const refreshed = await refreshAccessToken();
     if (!refreshed) {
       clearAccessToken();
       throw err;

@@ -1,6 +1,9 @@
 import privateApi from "@/apis/privateApi";
 import publicApi from "@/apis/publicApi";
-import { withAccessTokenRetry } from "@/apis/authRetry";
+import {
+  refreshAccessToken,
+  withAccessTokenRetry,
+} from "@/apis/authRetry";
 import type { UserDataType } from "@/types/userDataType";
 import type { DeviceDataType, DeviceStatus } from "@/types/deviceDataType";
 import { setAccessToken, clearAccessToken } from "@/store/authStore";
@@ -18,20 +21,8 @@ function applySession(result: LoginResult): LoginResult {
  * any UI that needs to know "is someone signed in" renders. Safe to call
  * even when nobody is signed in (it just resolves false).
  */
-export async function restoreSession(): Promise<boolean> {
-  try {
-    const response = await publicApi.post<{ accessToken?: string }>("/auth/refresh");
-    const accessToken = response.data.data?.accessToken;
-    if (accessToken) {
-      setAccessToken(accessToken);
-      return true;
-    }
-    clearAccessToken();
-    return false;
-  } catch {
-    clearAccessToken();
-    return false;
-  }
+export function restoreSession(): Promise<boolean> {
+  return refreshAccessToken();
 }
 
 export async function signInWithGoogle(idToken: string): Promise<LoginResult> {
