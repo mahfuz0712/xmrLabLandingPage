@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPassword } from "../services/authService";
+import Loading from "@/components/Loading";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -65,7 +66,11 @@ export default function ResetPassword() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Updating…" : "Update password"}
+              {submitting ? (
+                <Loading inline label="Updating..." />
+              ) : (
+                "Update password"
+              )}
             </button>
           </div>
         </form>

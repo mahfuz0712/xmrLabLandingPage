@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { updateMe } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
 import TwoFactorPanel from "../components/TwoFactorPanel";
+import Loading from "@/components/Loading";
 
 export default function Account() {
   const { user, refresh, signOut } = useAuth();
@@ -18,7 +19,7 @@ export default function Account() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!user) return null;
+  if (!user) return <Loading label="Loading your account..." />;
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -125,7 +126,7 @@ export default function Account() {
 
             <div className="form-actions">
               <button type="submit" className="btn-primary" disabled={saving}>
-                {saving ? "Saving…" : "Save changes"}
+                {saving ? <Loading inline label="Saving..." /> : "Save changes"}
               </button>
               <button type="button" className="btn-ghost" onClick={signOut}>
                 Sign out

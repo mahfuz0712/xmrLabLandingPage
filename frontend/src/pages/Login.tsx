@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import Loading from "@/components/Loading";
 import { xmrIdLogIn } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
 import { errorMessage, useStatusModal } from "@/contexts/statusModalContext";
@@ -18,7 +19,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (loading) return null;
+  if (loading) return <Loading label="Checking your session..." />;
 
   if (user) {
     const from = (location.state as { from?: string } | null)?.from || "/account";
@@ -88,7 +89,11 @@ export default function Login() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Signing in…" : "Sign in with XMR ID"}
+              {submitting ? (
+                <Loading inline label="Signing in..." />
+              ) : (
+                "Sign in with XMR ID"
+              )}
             </button>
           </div>
         </form>

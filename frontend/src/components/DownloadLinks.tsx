@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { RELEASES_URL } from "@/lib/site";
+import Loading from "@/components/Loading";
 
 const REPO_API =
   "https://api.github.com/repos/mahfuz0712/XMR-Lab/releases?per_page=100";
@@ -118,7 +119,7 @@ export function DownloadLink({
         target="_blank"
         rel="noreferrer"
       >
-        {children}
+        <Loading inline label="Checking latest release..." />
       </a>
     );
   }
@@ -142,7 +143,7 @@ export function LatestReleaseInfo() {
   const { release, status } = useLatestApk();
 
   if (status === "loading") {
-    return <span className="release-version">CHECKING LATEST VERSION…</span>;
+    return <Loading inline label="Checking latest version..." />;
   }
 
   if (release) {

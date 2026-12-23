@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { resendSignupOtp, verifySignupOtp } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
+import Loading from "@/components/Loading";
 
 export default function VerifyEmail() {
   const navigate = useNavigate();
@@ -77,10 +78,18 @@ export default function VerifyEmail() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Verifying…" : "Verify"}
+              {submitting ? (
+                <Loading inline label="Verifying..." />
+              ) : (
+                "Verify"
+              )}
             </button>
             <button type="button" className="btn-ghost" onClick={handleResend} disabled={resending}>
-              {resending ? "Resending…" : "Resend code"}
+              {resending ? (
+                <Loading inline label="Resending..." />
+              ) : (
+                "Resend code"
+              )}
             </button>
           </div>
         </form>

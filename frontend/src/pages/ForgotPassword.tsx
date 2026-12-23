@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { forgotPassword } from "../services/authService";
+import Loading from "@/components/Loading";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -43,7 +44,11 @@ export default function ForgotPassword() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Sending…" : "Send reset code"}
+              {submitting ? (
+                <Loading inline label="Sending..." />
+              ) : (
+                "Send reset code"
+              )}
             </button>
             <button
               type="button"

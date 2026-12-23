@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { verifyTwoFactorLogin } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
+import Loading from "@/components/Loading";
 
 export default function TwoFactorVerify() {
   const navigate = useNavigate();
@@ -61,7 +62,11 @@ export default function TwoFactorVerify() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Verifying…" : "Verify"}
+              {submitting ? (
+                <Loading inline label="Verifying..." />
+              ) : (
+                "Verify"
+              )}
             </button>
           </div>
         </form>

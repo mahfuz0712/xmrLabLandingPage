@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchSessions, revokeSession } from "../services/authService";
 import type { SessionInfo } from "../types/sessionDataType";
 import { useAuth } from "../contexts/authContext";
+import Loading from "@/components/Loading";
 
 function describeUserAgent(ua: string): string {
   if (!ua) return "Unknown device";
@@ -35,6 +36,8 @@ export default function Sessions() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function load() {
+    setSessions(null);
+    setError(null);
     try {
       setSessions(await fetchSessions());
     } catch (err) {
@@ -75,7 +78,7 @@ export default function Sessions() {
         {error && <p className="form-error">{error}</p>}
 
         {sessions === null ? (
-          <p className="muted-heading">Loading…</p>
+          !error && <Loading label="Loading signed-in devices..." />
         ) : (
           <ul className="session-list">
             {sessions.map((s) => (
@@ -97,7 +100,11 @@ export default function Sessions() {
                     onClick={() => handleRevoke(s.id)}
                     disabled={busyId === s.id}
                   >
-                    {busyId === s.id ? "Signing out…" : "Sign out"}
+                    {busyId === s.id ? (
+                      <Loading inline label="Signing out..." />
+                    ) : (
+                      "Sign out"
+                    )}
                   </button>
                 )}
               </li>

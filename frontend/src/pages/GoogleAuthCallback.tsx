@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { setAccessToken } from "../store/authStore";
 import { useAuth } from "../contexts/authContext";
+import Loading from "@/components/Loading";
 
 export default function GoogleAuthCallback() {
   const { user, refresh } = useAuth();
@@ -49,12 +50,13 @@ export default function GoogleAuthCallback() {
   }, [refresh, navigate]);
 
   if (user) return <Navigate to="/account" replace />;
+  if (processing) return <Loading label="Signing you in..." />;
 
   return (
     <section className="container account-page">
       <div className="account-card login-card">
-        <h1>{processing ? "Signing you in..." : "Sign-in did not complete"}</h1>
-        {!processing && failed && (
+        <h1>Sign-in did not complete</h1>
+        {failed && (
           <>
             <p className="muted-heading">
               Google sign-in could not be completed. Please try again.

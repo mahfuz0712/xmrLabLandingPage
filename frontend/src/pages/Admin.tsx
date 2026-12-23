@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { approveDevice, fetchAllDevices, rejectDevice } from "../services/authService";
 import type { DeviceDataType, DeviceStatus } from "../types/deviceDataType";
+import Loading from "@/components/Loading";
 
 const TABS: { label: string; value: DeviceStatus | "all" }[] = [
   { label: "Pending", value: "pending" },
@@ -17,6 +18,7 @@ export default function Admin() {
 
   async function load() {
     setDevices(null);
+    setError(null);
     try {
       setDevices(await fetchAllDevices(tab === "all" ? undefined : tab));
     } catch (err) {
@@ -81,7 +83,7 @@ export default function Admin() {
         {error && <p className="form-error">{error}</p>}
 
         {devices === null ? (
-          <p className="muted-heading">Loading…</p>
+          !error && <Loading label="Loading devices..." />
         ) : devices.length === 0 ? (
           <p className="muted-heading">Nothing here.</p>
         ) : (
@@ -129,14 +131,22 @@ export default function Admin() {
                               disabled={busyId === d._id}
                               onClick={() => handleApprove(d._id)}
                             >
-                              Approve
+                              {busyId === d._id ? (
+                                <Loading inline label="Approving..." />
+                              ) : (
+                                "Approve"
+                              )}
                             </button>
                             <button
                               className="btn-ghost btn-small"
                               disabled={busyId === d._id}
                               onClick={() => handleReject(d._id)}
                             >
-                              Reject
+                              {busyId === d._id ? (
+                                <Loading inline label="Rejecting..." />
+                              ) : (
+                                "Reject"
+                              )}
                             </button>
                           </div>
                         )}

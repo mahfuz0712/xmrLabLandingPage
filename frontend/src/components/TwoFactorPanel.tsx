@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from "../services/authService";
 import { useAuth } from "../contexts/authContext";
+import Loading from "@/components/Loading";
 
 /**
  * Lets the signed-in user turn TOTP two-factor authentication on or off.
@@ -18,7 +19,7 @@ export default function TwoFactorPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!user) return null;
+  if (!user) return <Loading label="Loading security settings..." />;
 
   async function startSetup() {
     setError(null);
@@ -118,7 +119,7 @@ export default function TwoFactorPanel() {
         {error && <p className="form-error">{error}</p>}
         <div className="form-actions">
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? "Confirming…" : "Enable 2FA"}
+            {busy ? <Loading inline label="Confirming..." /> : "Enable 2FA"}
           </button>
           <button type="button" className="btn-ghost" onClick={() => setSettingUp(false)}>
             Cancel
@@ -145,7 +146,7 @@ export default function TwoFactorPanel() {
         </label>
         {error && <p className="form-error">{error}</p>}
         <button type="submit" className="btn-ghost" disabled={busy}>
-          {busy ? "Disabling…" : "Disable 2FA"}
+          {busy ? <Loading inline label="Disabling..." /> : "Disable 2FA"}
         </button>
       </form>
     );
@@ -159,7 +160,11 @@ export default function TwoFactorPanel() {
       </p>
       {error && <p className="form-error">{error}</p>}
       <button type="button" className="btn-primary" onClick={startSetup} disabled={busy}>
-        {busy ? "Starting…" : "Enable two-factor authentication"}
+        {busy ? (
+          <Loading inline label="Starting..." />
+        ) : (
+          "Enable two-factor authentication"
+        )}
       </button>
     </div>
   );

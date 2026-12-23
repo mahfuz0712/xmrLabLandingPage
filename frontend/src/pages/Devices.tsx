@@ -4,6 +4,7 @@ import type { DeviceDataType } from "../types/deviceDataType";
 import envConfig from "../configs/envConfig";
 import bkashLogo from "../assets/bkashLogo.jpg";
 import upayLogo from "../assets/upayLogo.png";
+import Loading from "@/components/Loading";
 
 const STATUS_LABEL: Record<DeviceDataType["status"], string> = {
   pending: "Pending review",
@@ -17,6 +18,8 @@ export default function Devices() {
   const [showModal, setShowModal] = useState(false);
 
   async function load() {
+    setDevices(null);
+    setError(null);
     try {
       setDevices(await fetchMyDevices());
     } catch (err) {
@@ -47,7 +50,7 @@ export default function Devices() {
         {error && <p className="form-error">{error}</p>}
 
         {devices === null ? (
-          <p className="muted-heading">Loading…</p>
+          !error && <Loading label="Loading your devices..." />
         ) : devices.length === 0 ? (
           <p className="muted-heading">
             No devices yet. Add the tablet or phone you'll install XMR Lab on.
@@ -376,7 +379,7 @@ function AddDeviceModal({ onClose, onAdded }: { onClose: () => void; onAdded: ()
                   className="btn-primary"
                   disabled={submitting}
                 >
-                  {submitting ? "Submitting…" : "Submit"}
+                  {submitting ? <Loading inline label="Submitting..." /> : "Submit"}
                 </button>
               </div>
             </form>

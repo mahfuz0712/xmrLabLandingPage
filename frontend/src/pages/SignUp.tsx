@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { xmrIdSignUp } from "../services/authService";
 import { errorMessage, useStatusModal } from "@/contexts/statusModalContext";
+import Loading from "@/components/Loading";
 
 export default function SignUp() {
   const navigate = useNavigate();
@@ -117,7 +118,11 @@ export default function SignUp() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Creating account…" : "Create XMR ID"}
+              {submitting ? (
+                <Loading inline label="Creating account..." />
+              ) : (
+                "Create XMR ID"
+              )}
             </button>
           </div>
         </form>
