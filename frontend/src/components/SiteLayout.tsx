@@ -105,6 +105,19 @@ function Footer() {
           Built for curiosity and exploration.
         </p>
 
+        <a
+          className="footer-store-link"
+          href="https://zappsstore-frontend.onrender.com/app/6b268133a6ac7f8fdcbb7f34"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img
+            src="/zapps-store-badge.svg"
+            alt="Get it on zApps Store"
+            className="footer-store-badge"
+          />
+        </a>
+
         <div className="footer-links">
           <Link to="/docs">Documentation</Link>
           <Link to="/privacy-policy">Privacy Policy</Link>

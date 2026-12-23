@@ -1080,6 +1080,24 @@ button {
   color: #718b92
 }
 
+.footer-store-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 8px;
+  transition: transform .2s ease, filter .2s ease
+}
+
+.footer-store-link:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12)
+}
+
+.footer-store-badge {
+  display: block;
+  width: 180px;
+  height: auto
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -1643,6 +1661,10 @@ button {
 
   .footer-links {
     gap: 13px
+  }
+
+  .footer-store-badge {
+    width: 168px
   }
 
   .footer-bottom {
