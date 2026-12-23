@@ -1,6 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { RequireAdmin, RequireAuth } from "@/components/RequireAuth";
-import SiteLayout from "@/components/SiteLayout";
+import SiteLayout from "@/layouts/SiteLayout";
 import Account from "@/pages/Account";
 import Admin from "@/pages/Admin";
 import Devices from "@/pages/Devices";
