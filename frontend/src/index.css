@@ -1067,17 +1067,33 @@ button {
 }
 
 .footer-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(220px, .9fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 48px;
   padding-top: 36px;
   padding-bottom: 34px
 }
 
-.footer-main>p {
+.footer-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px
+}
+
+.footer-identity>p {
   font-size: 10px;
   line-height: 1.8;
-  color: #718b92
+  color: #718b92;
+  margin: 0
+}
+
+.footer-links-store {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 28px
 }
 
 .footer-store-link {
@@ -1085,6 +1101,52 @@ button {
   flex-shrink: 0;
   border-radius: 8px;
   transition: transform .2s ease, filter .2s ease
+}
+
+.footer-store-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px
+}
+
+.footer-github-badge {
+  width: 180px;
+  min-height: 54px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #286078;
+  background: #07121f;
+  color: #e7f2f5
+}
+
+.footer-github-logo {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.footer-github-badge span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px
+}
+
+.footer-github-badge small {
+  color: #91aab3;
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.1px
+}
+
+.footer-github-badge strong {
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 700
 }
 
 .footer-store-link:hover {
@@ -1100,8 +1162,9 @@ button {
 
 .footer-links {
   display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   font-size: 10px;
   color: #8aa2a8
 }
@@ -1110,6 +1173,65 @@ button {
   display: flex;
   align-items: center;
   gap: 4px
+}
+
+.footer-payments {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid #142a31;
+  padding-top: 18px;
+  padding-bottom: 20px
+}
+
+.footer-payment-heading {
+  color: #78939a;
+  font-size: 11px;
+  font-weight: 700
+}
+
+.footer-payment-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px
+}
+
+.footer-payment-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: #a7bdc3;
+  font-size: 11px;
+  font-weight: 700
+}
+
+.footer-payment-method img {
+  display: block;
+  width: 42px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: #fff
+}
+
+.footer-payment-method .footer-bangla-qr-logo {
+  width: 34px;
+  height: 34px
+}
+
+.footer-payment-upay small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500
 }
 
 .footer-bottom {
@@ -1648,15 +1770,14 @@ button {
   }
 
   .footer-main {
-    align-items: flex-start;
-    gap: 22px;
-    flex-wrap: wrap
+    grid-template-columns: 1fr;
+    gap: 24px
   }
 
-  .footer-main>p {
-    order: 3;
+  .footer-links-store {
     width: 100%;
-    margin: 0
+    max-width: 620px;
+    gap: 24px
   }
 
   .footer-links {
@@ -1667,9 +1788,23 @@ button {
     width: 168px
   }
 
+  .footer-github-badge {
+    width: 168px
+  }
+
+  .footer-github-badge strong {
+    font-size: 15px
+  }
+
   .footer-bottom {
     gap: 10px;
     flex-direction: column
+  }
+
+  .footer-payments {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px
   }
 
   .docs-page {
@@ -1957,11 +2092,59 @@ button {
   .docs-sidebar > span {
     flex-basis: 100%;
   }
+
+  .footer-links-store {
+    gap: 14px;
+  }
+
+  .footer-store-badge {
+    width: 145px;
+  }
+
+  .footer-github-badge {
+    width: 145px;
+  }
+
+  .footer-github-badge strong {
+    font-size: 13px;
+  }
+
+  .footer-github-badge small {
+    font-size: 7px;
+  }
 }
 
 @media (max-width: 360px) {
   .container {
     width: calc(100% - 24px);
+  }
+
+  .footer-links-store {
+    grid-template-columns: minmax(0, 1fr) 128px;
+    gap: 8px;
+  }
+
+  .footer-store-badge {
+    width: 128px;
+  }
+
+  .footer-github-badge {
+    width: 128px;
+    gap: 7px;
+    padding: 7px;
+  }
+
+  .footer-github-logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .footer-github-badge small {
+    font-size: 6px;
+  }
+
+  .footer-github-badge strong {
+    font-size: 11px;
   }
 
   .brand {
@@ -2030,7 +2213,7 @@ button {
     font-size: 14px;
   }
 
-  .footer-main > p,
+  .footer-identity > p,
   .footer-links {
     font-size: 12px;
   }
