@@ -97,6 +97,21 @@ async function recoverConcurrentRefresh(
     throw new Error("User no longer exists");
   }
 
+  // A page that's reloaded again before its /auth/refresh response (and
+  // the Set-Cookie it carries) was actually applied re-sends this same
+  // now-previous token -- that's normal, not reuse, and lands here every
+  // time. Without sliding the window forward on each of those, someone who
+  // keeps reloading faster than a round trip for longer than the original
+  // grace period eventually outlasts it and gets logged out even though
+  // every single request they sent was legitimate. Each successful
+  // recovery is itself a sign of exactly that still happening, so it
+  // extends the window rather than leaving it fixed to the original
+  // rotation's timestamp.
+  await Session.updateOne(
+    { _id: session._id, previousRefreshTokenHash: tokenHash },
+    { $set: { previousRefreshTokenValidUntil: new Date(now.getTime() + REFRESH_TOKEN_REUSE_GRACE_MS) } },
+  );
+
   setRefreshCookie(res, refreshToken, REFRESH_TOKEN_TTL_MS);
   return { accessToken: signAccessToken(user), refreshToken, user };
 }
