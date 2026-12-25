@@ -3,7 +3,7 @@
 
 :root {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #91dca5;
+  color: #cdeef5;
   background: #03090d;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -11,21 +11,42 @@
   --bg: #03090d;
   --panel: rgba(7, 18, 31, .88);
   --panel2: rgba(10, 25, 43, .82);
-  --line: rgba(112, 165, 220, .2);
-  --cyan: #8abfff;
-  --cyan2: #c3e1ff;
-  --glass-blue: rgba(78, 145, 224, .12);
-  --glass-border: rgba(135, 190, 255, .3);
-  --muted: #78939a;
+  --line: rgba(25, 200, 227, .2);
+  /* True MUX cyan -- matches the app icon, Play Store badge and HUD apps.
+     (This used to be a pale blue, #8abfff -- same variable name, wrong
+     color -- which is why the site didn't read as the same brand as the
+     app.) */
+  --cyan: #19e3ff;
+  --cyan2: #7df0ff;
+  --glass-blue: rgba(25, 227, 255, .12);
+  --glass-border: rgba(25, 227, 255, .32);
+  --muted: #6f98a3;
   --scrollbar-track: rgba(10, 25, 43, .82);
-  --scrollbar-thumb: rgba(112, 165, 220, .55);
-  --scrollbar-thumb-hover: #8abfff;
-  --text: #91dca5;
-  --button-green: #55c96f;
-  --button-green-hover: #79df8b;
-  --button-green-text: #06140a;
-  --button-green-border: rgba(99, 215, 124, .45);
-  --button-green-surface: rgba(69, 173, 92, .14)
+  --scrollbar-thumb: rgba(25, 200, 227, .55);
+  --scrollbar-thumb-hover: #19e3ff;
+  --text: #cdeef5;
+  /* Secondary MUX brand accent, from the "M" in the app icon -- used
+     sparingly for standalone highlights, not as a general UI color. */
+  --amber: #ffb000;
+  /* Primary interactive accent (buttons, active/selected states, links
+     that act like buttons) -- this used to be a green ("--button-green"),
+     which made the whole site's primary action color read as off-brand
+     green instead of the app's actual cyan. */
+  --accent: #19e3ff;
+  --accent-hover: #5cecff;
+  --accent-text: #00141a;
+  --accent-border: rgba(25, 227, 255, .45);
+  --accent-surface: rgba(25, 227, 255, .14);
+  /* Kept as its own green token -- this is a real semantic (success /
+     "ACCESS GRANTED"), not the site's brand color, so it stays green even
+     though --button-green above was renamed to --accent. */
+  --success: #55c96f;
+  --success-hover: #79df8b;
+  --success-text: #06140a;
+  --success-text-muted: #91dca5;
+  --success-border: rgba(99, 215, 124, .45);
+  --success-surface: rgba(69, 173, 92, .14);
+  --success-surface-soft: rgba(69, 173, 92, .06)
 }
 
 * {
@@ -225,22 +246,22 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--button-green);
-  color: var(--button-green-text);
+  background: var(--accent);
+  color: var(--accent-text);
   padding: 11px 15px;
   font-weight: 800;
   letter-spacing: .03em
 }
 
 .nav-download:hover {
-  background: var(--button-green-hover)
+  background: var(--accent-hover)
 }
 
 .mobile-toggle {
   display: none;
   background: none;
   border: 0;
-  color: var(--button-green)
+  color: var(--accent)
 }
 
 .hero {
@@ -327,25 +348,25 @@ button {
 }
 
 .button-primary {
-  background: var(--button-green);
-  color: var(--button-green-text)
+  background: var(--accent);
+  color: var(--accent-text)
 }
 
 .button-primary:hover {
-  background: var(--button-green-hover);
+  background: var(--accent-hover);
   transform: translateY(-2px)
 }
 
 .button-ghost {
-  border-color: var(--button-green-border);
+  border-color: var(--accent-border);
   color: #9bd8a7;
   background: rgba(6, 19, 24, .6)
 }
 
 .button-ghost:hover {
-  border-color: var(--button-green);
-  color: var(--button-green);
-  background: var(--button-green-surface)
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-surface)
 }
 
 .hero-meta {
@@ -652,7 +673,7 @@ button {
 .feature-card h3 {
   font-size: 17px;
   margin: 28px 0 10px;
-  color: #8fd89f
+  color: var(--cyan2)
 }
 
 .feature-card p {
@@ -726,15 +747,15 @@ button {
 .slider-controls button {
   width: 40px;
   height: 40px;
-  border: 1px solid var(--button-green-border);
+  border: 1px solid var(--accent-border);
   background: rgba(7, 21, 14, .8);
-  color: var(--button-green);
+  color: var(--accent);
   display: grid;
   place-items: center
 }
 
 .slider-controls button:hover {
-  background: var(--button-green-surface)
+  background: var(--accent-surface)
 }
 
 .slider-dots {
@@ -747,12 +768,12 @@ button {
   width: 19px;
   height: 3px;
   border: 0;
-  background: rgba(99, 215, 124, .35);
+  background: rgba(25, 227, 255, .35);
   padding: 0
 }
 
 .slider-dots button.active {
-  background: var(--button-green);
+  background: var(--accent);
   width: 34px
 }
 
@@ -797,7 +818,7 @@ button {
   background: radial-gradient(ellipse at 50% 0%, #10323c, #07151c 65%);
   border: 1px solid #21434d;
   padding: 17px 22px;
-  color: #9de9ad
+  color: #bdeffa
 }
 
 .mock-status {
@@ -1361,14 +1382,14 @@ button {
   border-left: 2px solid transparent;
   text-align: left;
   font-size: 11px;
-  color: #91dca5
+  color: #8099a0
 }
 
 .docs-sidebar>button:hover,
 .docs-sidebar>button.selected {
-  color: var(--button-green);
-  background: var(--button-green-surface);
-  border-left-color: var(--button-green)
+  color: var(--accent);
+  background: var(--accent-surface);
+  border-left-color: var(--accent)
 }
 
 .docs-help {
@@ -1381,7 +1402,7 @@ button {
 .docs-help b {
   display: block;
   font-size: 11px;
-  color: #8fd89f;
+  color: var(--cyan2);
   margin-top: 12px
 }
 
@@ -1500,7 +1521,7 @@ button {
   gap: 10px;
   border: 0;
   background: none;
-  color: var(--button-green);
+  color: var(--accent);
   font-size: 10px
 }
 
@@ -1579,7 +1600,7 @@ button {
 }
 
 .legal-content li::marker {
-  color: var(--button-green)
+  color: var(--accent)
 }
 
 .legal-content strong {
@@ -2486,12 +2507,12 @@ button {
 }
 
 .btn-primary {
-  background: var(--button-green);
-  color: var(--button-green-text);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .btn-primary:hover {
-  background: var(--button-green-hover);
+  background: var(--accent-hover);
 }
 
 .btn-primary:disabled {
@@ -2500,15 +2521,15 @@ button {
 }
 
 .btn-ghost {
-  border-color: var(--button-green-border);
-  color: #91dca5;
-  background: rgba(69, 173, 92, .06);
+  border-color: var(--accent-border);
+  color: var(--cyan2);
+  background: var(--accent-surface);
 }
 
 .btn-ghost:hover {
-  border-color: var(--button-green);
-  color: var(--button-green);
-  background: var(--button-green-surface);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-surface);
 }
 
 .btn-block {
@@ -2574,17 +2595,17 @@ button {
 .admin-tab {
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--button-green-border);
-  background: rgba(69, 173, 92, .06);
-  color: #91dca5;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-surface);
+  color: var(--cyan2);
   font-size: 12px;
   font-weight: 700;
 }
 
 .admin-tab.active {
-  border-color: var(--button-green);
-  color: var(--button-green);
-  background: var(--button-green-surface);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-surface);
 }
 
 .modal-backdrop {
@@ -2675,8 +2696,8 @@ button {
 }
 
 .language-toggle button.active {
-  background: var(--button-green-surface);
-  color: var(--button-green);
+  background: var(--accent-surface);
+  color: var(--accent);
 }
 
 .activation-instructions {
@@ -2805,8 +2826,8 @@ button {
 }
 
 .payment-method.selected {
-  border-color: var(--button-green);
-  box-shadow: 0 0 0 1px var(--button-green-border);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border);
 }
 
 .payment-method.disabled {
@@ -2987,15 +3008,15 @@ button {
 
 /* Green, matching the ACCESS GRANTED panel. */
 .status-modal-granted .status-modal-close {
-  border-color: var(--button-green-border);
-  color: #91dca5;
-  background: rgba(69, 173, 92, 0.06);
+  border-color: var(--success-border);
+  color: var(--success-text-muted);
+  background: var(--success-surface-soft);
 }
 
 .status-modal-granted .status-modal-close:hover {
-  border-color: var(--button-green);
-  color: var(--button-green);
-  background: var(--button-green-surface);
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--success-surface);
 }
 
 @keyframes status-modal-fade {
